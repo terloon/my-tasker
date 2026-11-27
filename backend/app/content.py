@@ -5,14 +5,84 @@ from PIL import Image, UnidentifiedImageError
 from sqlalchemy import delete, insert
 
 from . import models as m
+from .discussions import DiscussionService
 from .errors import require
-from .service import check_version, now, page, public_user, uid
-from .work import WorkService
+from .service import check_version, now, page, uid
+from .work import WorkService, sprint_title
 
 Image.MAX_IMAGE_PIXELS = 16_000_000
 
 
-class PlannerService(WorkService):
+class PlannerService(DiscussionService, WorkService):
+    def list_item_filters(self):
+        return self.rows(
+            m.saved_item_filters,
+            m.saved_item_filters.c.user_id == self.user["id"],
+            order=[m.saved_item_filters.c.normalized_name, m.saved_item_filters.c.id],
+        )
+
+    def create_item_filter(self, name, criteria, view):
+        name = name.strip()
+        require(
+            not self.rows(
+                m.saved_item_filters,
+                m.saved_item_filters.c.user_id == self.user["id"],
+                m.saved_item_filters.c.normalized_name == name.casefold(),
+            ),
+            409,
+            "filter_name_exists",
+            "You already have a saved filter with this name.",
+        )
+        saved = dict(
+            id=uid(),
+            user_id=self.user["id"],
+            name=name,
+            normalized_name=name.casefold(),
+            query=criteria,
+            view=view,
+            created_at=now(),
+        )
+        self.c.execute(insert(m.saved_item_filters).values(**saved))
+        return saved
+
+    def delete_item_filter(self, filter_id):
+        saved = self.row(m.saved_item_filters, filter_id)
+        require(saved["user_id"] == self.user["id"], 404, "not_found", "Filter unavailable.")
+        self.c.execute(delete(m.saved_item_filters).where(m.saved_item_filters.c.id == filter_id))
+
+    def item_filter_options(self, project_ids, excluded_project_ids):
+        sprints, labels, assignees = [], [], {}
+        for project in self.rows(m.projects, order=[m.projects.c.name, m.projects.c.id]):
+            pid = project["id"]
+            if (
+                (project_ids and pid not in project_ids)
+                or pid in excluded_project_ids
+                or not self.can(pid, "item")
+            ):
+                continue
+            labels.extend(
+                {"value": row["id"], "label": f"{row['name']} · {project['key']}"}
+                for row in self.list_labels(pid)
+            )
+            assignees.update(
+                (row["id"], {"value": row["id"], "label": row["display_name"]})
+                for row in self.assignees(pid)
+            )
+            if self.can(pid, "sprint"):
+                sprints.extend(
+                    {"value": row["id"], "label": f"{sprint_title(row)} · {project['key']}"}
+                    for row in self.rows(
+                        m.sprints,
+                        m.sprints.c.project_id == pid,
+                        order=[m.sprints.c.number],
+                    )
+                )
+        return {
+            "sprints": sprints,
+            "labels": labels,
+            "assignees": sorted(assignees.values(), key=lambda row: row["label"].casefold()),
+        }
+
     def list_labels(self, project_id):
         self.access(project_id, "item")
         return self.rows(
@@ -71,71 +141,6 @@ class PlannerService(WorkService):
         )
         return self.touch(
             m.labels, label, {"name": name.strip(), "normalized_name": name.strip().casefold()}
-        )
-
-    def comment_out(self, comment):
-        return {
-            **comment,
-            "author": public_user(self.row(m.users, comment["author_id"])),
-            "last_editor": public_user(self.row(m.users, comment["last_editor_id"])),
-        }
-
-    def list_comments(self, item_id, offset=0, limit=50):
-        item = self.item(item_id)
-        self.access(item["project_id"], "comment")
-        rows = self.rows(
-            m.comments,
-            m.comments.c.item_id == item_id,
-            order=[m.comments.c.created_at, m.comments.c.id],
-        )
-        result = page(rows, offset, limit)
-        result["items"] = [self.comment_out(r) for r in result["items"]]
-        return result
-
-    def create_comment(self, item_id, body):
-        item = self.item(item_id)
-        self.access(item["project_id"], "comment", "create")
-        comment = dict(
-            id=uid(),
-            project_id=item["project_id"],
-            item_id=item_id,
-            author_id=self.user["id"],
-            last_editor_id=self.user["id"],
-            body=body,
-            version=1,
-            created_at=now(),
-            updated_at=now(),
-        )
-        self.c.execute(insert(m.comments).values(**comment))
-        self.record(
-            item["project_id"],
-            item_id,
-            "comment_added",
-            comment["id"],
-            {"author": self.user["username"]},
-            resource="comment",
-        )
-        return self.comment_out(comment)
-
-    def update_comment(self, item_id, comment_id, body, expected, deleting=False):
-        item = self.item(item_id)
-        self.access(item["project_id"], "comment", "delete" if deleting else "update")
-        comment = self.row(m.comments, comment_id)
-        require(comment["item_id"] == item_id, 404, "not_found", "This comment is unavailable.")
-        check_version(comment, expected)
-        self.record(
-            item["project_id"],
-            item_id,
-            "comment_deleted" if deleting else "comment_edited",
-            comment_id,
-            {"author_id": comment["author_id"], "body_changed": not deleting},
-            resource="comment",
-        )
-        if deleting:
-            self.c.execute(delete(m.comments).where(m.comments.c.id == comment_id))
-            return None
-        return self.comment_out(
-            self.touch(m.comments, comment, {"body": body, "last_editor_id": self.user["id"]})
         )
 
     def attachment_out(self, attachment):

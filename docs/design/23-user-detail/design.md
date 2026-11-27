@@ -8,13 +8,13 @@ Design baseline: v1, November 9, 2026. **Approved for implementation by the user
 
 Inspect identity and perform enable/disable/password actions.
 
-Surface: **Side panel**. Route or entry: `User administration side panel`.
+Surface: **Page**. Route or entry: `/admin/users/:userId`.
 
 Parent surface: [09-users](../09-users/design.md).
 
 ## Layout to preserve
 
-460px right panel with name/kind, stable username and public user ID, enabled/admin state, and grouped account actions.
+Shared application shell with a Back to users link, name/kind heading, and Edit details action. Account details show stable username, public user ID, and enabled status. Group password and enable/disable controls in a separate account-actions section. Editing uses the existing user editor dialog and returns to this page after saving. Native session-link and connector controls are absent.
 
 Use the shared application shell, typography, spacing, colors and component rules. This screen does not establish its own palette or navigation model. The HTML preview is a visual baseline; the rules in this document define the complete behavior beyond the demonstrative interactions.
 
@@ -24,7 +24,7 @@ Use the shared application shell, typography, spacing, colors and component rule
 - Reset human password
 - Rotate agent password
 - Disable or enable user
-- Close
+- Back to users
 
 ## States to review
 
@@ -75,7 +75,9 @@ Paths are relative to `/api/v1` where applicable. This preview uses fictional in
 
 ## Captured visual baseline
 
-[Light screenshot](preview-light.jpg) · [Dark screenshot](preview-dark.jpg). The interactive preview also supports all listed states and accent colors.
+[Current implemented page, dark mode](implementation-dark.jpg).
+
+Historical side-panel baseline: [Light screenshot](preview-light.jpg) · [Dark screenshot](preview-dark.jpg). The original interactive preview predates the dedicated-page revision.
 
 ## Review record
 
@@ -83,4 +85,4 @@ Status: Ready for review.
 
 Decisions: the layout above is the proposed v1 baseline. Explicit user review is required before labeling this screen Approved; that label is a review record and does not block creating or refining previews.
 
-Revision notes: None yet.
+Revision notes: Dedicated details page replaces the right-side panel. The static HTML and captured baseline predate this revision; the implemented page and current review capture are authoritative for the new layout.

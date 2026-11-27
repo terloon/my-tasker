@@ -1,4 +1,5 @@
 import { ActionMenu, Button } from "./controls";
+import Comments from "./Comments";
 import { ItemType, TypeIcon } from "./ItemType";
 import SelectField from "./SelectField";
 import { ask } from "./ui";
@@ -16,7 +17,6 @@ import {
   types,
   when,
   type Attachment,
-  type Comment,
   type Impact,
   type Item,
   type Label,
@@ -861,143 +861,6 @@ function LabelManager({ item, onClose }: { item: Item; onClose: () => void }) {
         )}
       </div>
     </Modal>
-  );
-}
-
-function Comments({ item }: { item: Item }) {
-  const [offset, setOffset] = useState(0);
-  const q = useData<Page<Comment>>(
-    ["comments", item.id, offset],
-    `/items/${item.id}/comments?offset=${offset}`,
-  );
-  const [body, setBody] = useState("");
-  const [editing, setEditing] = useState<Comment | null>(null);
-  const w = useWrite();
-  return (
-    <>
-      {q.isPending ? (
-        <Loading />
-      ) : q.error ? (
-        <ErrorBox error={q.error} />
-      ) : (
-        <>
-          {q.data?.items.map((c) => (
-            <div className="comment" key={c.id}>
-              <span
-                className={
-                  "avatar " + (c.author.kind === "agent" ? "agent" : "")
-                }
-                aria-hidden
-              >
-                {c.author.display_name.slice(0, 2)}
-              </span>
-              <div className="comment-body">
-                <div className="comment-meta">
-                  <strong>{c.author.display_name}</strong>{" "}
-                  {c.author.kind === "agent" && (
-                    <span className="badge agent">Agent</span>
-                  )}{" "}
-                  · {when(c.created_at)}
-                  {c.updated_at !== c.created_at && (
-                    <> · Edited by {c.last_editor.display_name}</>
-                  )}
-                </div>
-                {editing?.id === c.id ? (
-                  <Field name="Edit comment" hint="Markdown supported.">
-                    <textarea
-                      value={body}
-                      onChange={(e) => setBody(e.target.value)}
-                    />
-                  </Field>
-                ) : (
-                  <Markdown>{c.body}</Markdown>
-                )}
-                <div className="row">
-                  {can(item, "comment", "update") && (
-                    <Button
-                      className="btn ghost small"
-                      onClick={() => {
-                        if (editing?.id === c.id) {
-                          setEditing(null);
-                          setBody("");
-                        } else {
-                          setEditing(c);
-                          setBody(c.body);
-                        }
-                      }}
-                    >
-                      {editing?.id === c.id ? "Cancel edit" : "Edit"}
-                    </Button>
-                  )}
-                  {can(item, "comment", "delete") && (
-                    <Button
-                      className="btn ghost small danger-text"
-                      onClick={async () => {
-                        if (await ask("Permanently remove this comment?"))
-                          w.execute(() =>
-                            api(`/items/${item.id}/comments/${c.id}`, {
-                              method: "DELETE",
-                              version: c.version,
-                            }),
-                          ).catch(() => {});
-                      }}
-                    >
-                      Delete
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-          {q.data && <Pagination data={q.data} onChange={setOffset} />}
-        </>
-      )}
-      {!!w.error && <ErrorBox error={w.error} />}{" "}
-      {(can(item, "comment", "create") || editing) && (
-        <div className="stack">
-          <Field
-            name={editing ? "Edited comment" : "Add a comment"}
-            hint="Markdown supported."
-          >
-            <textarea
-              className="comment-compose"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              rows={3}
-            />
-          </Field>
-          <div>
-            <Button
-              className="btn primary"
-              disabled={!body.trim() || w.busy}
-              onClick={() =>
-                w
-                  .execute(() =>
-                    api(
-                      editing
-                        ? `/items/${item.id}/comments/${editing.id}`
-                        : `/items/${item.id}/comments`,
-                      {
-                        method: editing ? "PATCH" : "POST",
-                        version: editing?.version,
-                        body: { body },
-                        key: crypto.randomUUID(),
-                      },
-                    ),
-                  )
-                  .then(() => {
-                    setBody("");
-                    setEditing(null);
-                  })
-                  .catch(() => {})
-              }
-            >
-              {editing ? "Save comment" : "Add comment"}
-            </Button>
-          </div>
-        </div>
-      )}
-    </>
   );
 }
 

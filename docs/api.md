@@ -45,8 +45,24 @@ Set an item's state to `open_question` to flag it for discussion. Item queries a
 
 ## Backlog order
 
-Use `PUT /projects/{project_id}/item-order` with `sprint_id: null`, the **complete unfiltered** ordered Backlog ID list and all current item versions. Reads use `backlog=true&sort=rank&direction=asc`. A partial or changed scope is rejected; stale versions fail atomically. Reordering uses item update permission, records activity and leaves item state and priority unchanged. The client exposes drag, up/down, global top and global end actions; filtered up/down crosses pages while hidden items retain relative order. No schema migration is required for the ordering controls.
+Use `PUT /projects/{project_id}/item-order` with `sprint_id: null`, the **complete unfiltered** ordered Backlog ID list and all current item versions. Reads use `backlog=true&sort=rank&direction=asc`. A partial or changed scope is rejected; stale versions fail atomically. Reordering uses item update permission, records activity and leaves item state and priority unchanged. Planning uses drag and drop, including an end-of-Backlog drop target. Reordering filtered items preserves the relative order of hidden items.
+
+## Item filters
+
+`GET /items` and `GET /items/hierarchy` accept repeated include parameters `project_id`, `sprint_id`, `assignee_id`, `state`, `type`, `priority`, and `label_id`. Each also has a repeated exclusion parameter with the `exclude_` prefix. Filter groups combine with AND. Includes match any selected value within a group, except included labels which must all match. Any excluded value rejects the item, including when it also appears in the include set. Items without labels still match label exclusions. `exclude_backlog=true` and `exclude_unassigned=true` reject items with no sprint or no assignee.
+
+`GET /items/filter-options` returns `{sprints,labels,assignees}`, each containing `{value,label}` choices. It accepts `project_id` and `exclude_project_id` sets and checks current project and resource visibility. Project keys distinguish sprint and label names across projects.
+
+`GET /me/item-filters` lists the authenticated user's saved filters. `POST /me/item-filters` accepts `{name,query,view?}`, where `query` uses the item-query schema and `view` is `list` or `hierarchy`. It returns `{id,name,query,view,created_at}`. Names are unique per user, ignoring case and surrounding whitespace. Saved queries omit pagination. `DELETE /me/item-filters/{id}` deletes an owned filter. These records persist in SQLite through migration `0005`. Applying saved criteria uses the ordinary item endpoints and current project permissions. MCP exposes `list_item_filters`, `create_item_filter`, and `delete_item_filter` through the same services.
 
 ## Item hierarchy
 
 `GET /items/hierarchy` accepts the same filters and sorts as `GET /items`. It returns matching items and their visible ancestors in parent-first order. Each row includes `parent_id`, `depth`, `has_children` for the current results and `matches_filters`. The pagination fields count top-level items and each page includes their full matching branches, including links that span sprints.
+
+## Comment discussions
+
+`POST /items/{id}/comments` accepts an optional `reply_to_id`. A reply targets the original thread even when that ID identifies another reply. The existing flat comment read is retained. `GET /items/{id}/threads` paginates top-level discussions and includes their complete one-level replies. Its optional `state` filter accepts `unresolved` or `resolved`.
+
+`PATCH /items/{id}/threads/{thread_id}` takes `{resolved: true|false}` with the thread's current `If-Match`. New human replies reopen resolved threads. Thread resolution is independent of item state. Deleted comment bodies are removed while their places in the discussion remain. MCP exposes `list_comment_threads` and `update_comment_thread`, alongside the ordinary comment tools.
+
+Migration `0006` introduces discussion fields and migrates existing comments to unresolved top-level threads. Migration `0007` removes the native session tables, response queue, and thread agent assignment field while preserving all comment bodies, replies, resolution states, and activity. Session-management and automated-response endpoints and tools are no longer exposed.

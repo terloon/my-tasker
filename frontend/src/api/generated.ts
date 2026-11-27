@@ -126,6 +126,41 @@ export interface paths {
         patch: operations["update_preferences_api_v1_me_preferences_patch"];
         trace?: never;
     };
+    "/api/v1/me/item-filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Item Filters */
+        get: operations["item_filters_api_v1_me_item_filters_get"];
+        put?: never;
+        /** Create Item Filter */
+        post: operations["create_item_filter_api_v1_me_item_filters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/item-filters/{filter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Item Filter */
+        delete: operations["delete_item_filter_api_v1_me_item_filters__filter_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/metadata": {
         parameters: {
             query?: never;
@@ -475,6 +510,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/items/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Item Filter Options */
+        get: operations["item_filter_options_api_v1_items_filter_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/items": {
         parameters: {
             query?: never;
@@ -738,6 +790,40 @@ export interface paths {
         patch: operations["update_label_api_v1_projects__project_id__labels__label_id__patch"];
         trace?: never;
     };
+    "/api/v1/items/{item_id}/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comment Threads */
+        get: operations["comment_threads_api_v1_items__item_id__threads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{item_id}/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Comment Thread */
+        patch: operations["update_comment_thread_api_v1_items__item_id__threads__thread_id__patch"];
+        trace?: never;
+    };
     "/api/v1/items/{item_id}/comments": {
         parameters: {
             query?: never;
@@ -894,12 +980,28 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** CommentCreate */
+        CommentCreate: {
+            /** Body */
+            body: string;
+            /** Reply To Id */
+            reply_to_id?: string | null;
+        };
         /** Credentials */
         Credentials: {
             /** Username */
             username: string;
             /** Password */
             password: string;
+        };
+        /** FilterOptionOut */
+        FilterOptionOut: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+        } & {
+            [key: string]: unknown;
         };
         /** Grant */
         Grant: {
@@ -1051,6 +1153,17 @@ export interface components {
             /** Blocked By Item Ids */
             blocked_by_item_ids?: string[];
         };
+        /** ItemFilterOptionsOut */
+        ItemFilterOptionsOut: {
+            /** Sprints */
+            sprints: components["schemas"]["FilterOptionOut"][];
+            /** Labels */
+            labels: components["schemas"]["FilterOptionOut"][];
+            /** Assignees */
+            assignees: components["schemas"]["FilterOptionOut"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** ItemOut */
         ItemOut: {
             /** Id */
@@ -1142,6 +1255,92 @@ export interface components {
             label_ids?: string[] | null;
             /** Blocked By Item Ids */
             blocked_by_item_ids?: string[] | null;
+        };
+        /** ItemQuery */
+        ItemQuery: {
+            /** Project Id */
+            project_id?: string[];
+            /** Sprint Id */
+            sprint_id?: string[];
+            /** Type */
+            type?: ("story" | "task" | "bug")[];
+            /** State */
+            state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+            /** Assignee Id */
+            assignee_id?: string[];
+            /** Label Id */
+            label_id?: string[];
+            /** Priority */
+            priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
+            /** Exclude Project Id */
+            exclude_project_id?: string[];
+            /** Exclude Sprint Id */
+            exclude_sprint_id?: string[];
+            /** Exclude Type */
+            exclude_type?: ("story" | "task" | "bug")[];
+            /** Exclude State */
+            exclude_state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+            /** Exclude Assignee Id */
+            exclude_assignee_id?: string[];
+            /** Exclude Label Id */
+            exclude_label_id?: string[];
+            /** Exclude Priority */
+            exclude_priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
+            /**
+             * Backlog
+             * @default false
+             */
+            backlog: boolean;
+            /**
+             * Unassigned
+             * @default false
+             */
+            unassigned: boolean;
+            /**
+             * Exclude Backlog
+             * @default false
+             */
+            exclude_backlog: boolean;
+            /**
+             * Exclude Unassigned
+             * @default false
+             */
+            exclude_unassigned: boolean;
+            /** Q */
+            q?: string | null;
+            /** Updated Since */
+            updated_since?: string | null;
+            /** Blocked By Item Id */
+            blocked_by_item_id?: string | null;
+            /** Blocks Item Id */
+            blocks_item_id?: string | null;
+            /**
+             * Ready To Resume
+             * @default false
+             */
+            ready_to_resume: boolean;
+            /**
+             * Sort
+             * @default updated_at
+             * @enum {string}
+             */
+            sort: "key" | "title" | "priority" | "state" | "created_at" | "updated_at" | "rank";
+            /**
+             * Direction
+             * @default desc
+             * @enum {string}
+             */
+            direction: "asc" | "desc";
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 50
+             */
+            limit: number;
         };
         /** LabelOut */
         LabelOut: {
@@ -1267,6 +1466,35 @@ export interface components {
             /** Blocker Revision */
             blocker_revision: string;
         };
+        /** SavedItemFilterCreate */
+        SavedItemFilterCreate: {
+            /** Name */
+            name: string;
+            query: components["schemas"]["ItemQuery"];
+            /**
+             * View
+             * @default list
+             * @enum {string}
+             */
+            view: "list" | "hierarchy";
+        };
+        /** SavedItemFilterOut */
+        SavedItemFilterOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            query: components["schemas"]["ItemQuery"];
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "list" | "hierarchy";
+            /** Created At */
+            created_at: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** SprintCreate */
         SprintCreate: {
             /** Name */
@@ -1319,6 +1547,11 @@ export interface components {
             name?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /** ThreadPatch */
+        ThreadPatch: {
+            /** Resolved */
+            resolved?: boolean | null;
         };
         /** UserCreate */
         UserCreate: {
@@ -1656,6 +1889,94 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_filters_api_v1_me_item_filters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItemFilterOut"][];
+                };
+            };
+        };
+    };
+    create_item_filter_api_v1_me_item_filters_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedItemFilterCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItemFilterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_item_filter_api_v1_me_item_filters__filter_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current record version, optionally quoted as an ETag. */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                filter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2646,6 +2967,38 @@ export interface operations {
             };
         };
     };
+    item_filter_options_api_v1_items_filter_options_get: {
+        parameters: {
+            query?: {
+                project_id?: string[];
+                exclude_project_id?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemFilterOptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     items_api_v1_items_get: {
         parameters: {
             query?: {
@@ -2656,8 +3009,17 @@ export interface operations {
                 assignee_id?: string[];
                 label_id?: string[];
                 priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
+                exclude_project_id?: string[];
+                exclude_sprint_id?: string[];
+                exclude_type?: ("story" | "task" | "bug")[];
+                exclude_state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+                exclude_assignee_id?: string[];
+                exclude_label_id?: string[];
+                exclude_priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
                 backlog?: boolean;
                 unassigned?: boolean;
+                exclude_backlog?: boolean;
+                exclude_unassigned?: boolean;
                 q?: string | null;
                 updated_since?: string | null;
                 blocked_by_item_id?: string | null;
@@ -2704,8 +3066,17 @@ export interface operations {
                 assignee_id?: string[];
                 label_id?: string[];
                 priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
+                exclude_project_id?: string[];
+                exclude_sprint_id?: string[];
+                exclude_type?: ("story" | "task" | "bug")[];
+                exclude_state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+                exclude_assignee_id?: string[];
+                exclude_label_id?: string[];
+                exclude_priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
                 backlog?: boolean;
                 unassigned?: boolean;
+                exclude_backlog?: boolean;
+                exclude_unassigned?: boolean;
                 q?: string | null;
                 updated_since?: string | null;
                 blocked_by_item_id?: string | null;
@@ -3379,6 +3750,81 @@ export interface operations {
             };
         };
     };
+    comment_threads_api_v1_items__item_id__threads_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_comment_thread_api_v1_items__item_id__threads__thread_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current record version, optionally quoted as an ETag. */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                item_id: string;
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     comments_api_v1_items__item_id__comments_get: {
         parameters: {
             query?: {
@@ -3426,7 +3872,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentBody"];
+                "application/json": components["schemas"]["CommentCreate"];
             };
         };
         responses: {

@@ -42,3 +42,9 @@ Blocked work needs Blocked by links. Readiness never authorizes an automatic res
 For a local sibling container, join `local-planner` and use `http://app:8080/mcp`. Keep the host port on loopback. Tokens expire after 24 hours by default; exchange the stored username/UUID password again when needed. Rotating the password or disabling the user revokes prior tokens. Revoked project grants take effect on the next tool call, including already connected clients.
 
 Sprint tools now support descriptions: `create_sprint` accepts optional `description` (default empty); `update_sprint` accepts optional `name` and/or `description` with `expected_version`. Existing name-only calls remain valid. `get_sprint`/`list_sprints` return description and authorized state counts. An omitted description is preserved; an empty string clears it.
+
+## Threaded comments
+
+Use `create_comment` with `data.reply_to_id` to reply to an existing comment. Replies to replies are added under the original thread. `list_comment_threads` returns roots and their one-level replies, with an optional resolved/unresolved filter. `update_comment_thread` changes only the thread's resolution status and requires its current version. Thread status and item state are independent; new human replies reopen a resolved thread.
+
+Agent users continue to use the ordinary authenticated REST and MCP APIs with their project permissions. Native Claude/Codex session linking and automatic responses to assigned discussions have been removed. There is no session connector to configure or development-channel flag to enable.

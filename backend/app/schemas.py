@@ -166,6 +166,14 @@ class CommentBody(Input):
     body: str = Field(min_length=1, max_length=100000)
 
 
+class CommentCreate(CommentBody):
+    reply_to_id: str | None = None
+
+
+class ThreadPatch(Input):
+    resolved: bool | None = None
+
+
 class ItemQuery(Input):
     project_id: list[str] = Field(default_factory=list)
     sprint_id: list[str] = Field(default_factory=list)
@@ -174,8 +182,17 @@ class ItemQuery(Input):
     assignee_id: list[str] = Field(default_factory=list)
     label_id: list[str] = Field(default_factory=list)
     priority: list[Priority] = Field(default_factory=list)
+    exclude_project_id: list[str] = Field(default_factory=list)
+    exclude_sprint_id: list[str] = Field(default_factory=list)
+    exclude_type: list[ItemType] = Field(default_factory=list)
+    exclude_state: list[State] = Field(default_factory=list)
+    exclude_assignee_id: list[str] = Field(default_factory=list)
+    exclude_label_id: list[str] = Field(default_factory=list)
+    exclude_priority: list[Priority] = Field(default_factory=list)
     backlog: bool = False
     unassigned: bool = False
+    exclude_backlog: bool = False
+    exclude_unassigned: bool = False
     q: str | None = Field(default=None, max_length=500)
     updated_since: str | None = None
     blocked_by_item_id: str | None = None
@@ -189,8 +206,33 @@ class ItemQuery(Input):
     limit: int = Field(default=50, ge=1, le=200)
 
 
+class SavedItemFilterCreate(Input):
+    name: Title
+    query: ItemQuery
+    view: Literal["list", "hierarchy"] = "list"
+
+
 class Output(BaseModel):
     model_config = ConfigDict(extra="allow")
+
+
+class SavedItemFilterOut(Output):
+    id: str
+    name: str
+    query: ItemQuery
+    view: Literal["list", "hierarchy"]
+    created_at: str
+
+
+class FilterOptionOut(Output):
+    value: str
+    label: str
+
+
+class ItemFilterOptionsOut(Output):
+    sprints: list[FilterOptionOut]
+    labels: list[FilterOptionOut]
+    assignees: list[FilterOptionOut]
 
 
 class UserOut(Output):

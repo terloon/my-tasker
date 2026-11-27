@@ -296,6 +296,33 @@ def update_preferences(request: Request, body: s.PreferencesPatch):
     return run(request, action, True, body.model_dump(exclude_unset=True))
 
 
+@router.get("/me/item-filters", response_model=list[s.SavedItemFilterOut], tags=["Saved filters"])
+def item_filters(request: Request):
+    return run(request, lambda service: service.list_item_filters())
+
+
+@router.post(
+    "/me/item-filters", response_model=s.SavedItemFilterOut, status_code=201, tags=["Saved filters"]
+)
+def create_item_filter(request: Request, body: s.SavedItemFilterCreate):
+    return run(
+        request,
+        lambda service: service.create_item_filter(
+            body.name,
+            body.query.model_dump(exclude={"offset", "limit"}, exclude_defaults=True),
+            body.view,
+        ),
+        True,
+        body.model_dump(),
+        201,
+    )
+
+
+@router.delete("/me/item-filters/{filter_id}", status_code=204, tags=["Saved filters"])
+def delete_item_filter(request: Request, filter_id: str):
+    return run(request, lambda service: service.delete_item_filter(filter_id), True, status=204)
+
+
 @router.get("/metadata", tags=["Preferences"])
 def metadata(request: Request):
     return run(
@@ -624,6 +651,15 @@ def board(
     return run(request, lambda service: service.board(sprint_id, offsets, limit))
 
 
+@router.get("/items/filter-options", response_model=s.ItemFilterOptionsOut, tags=["Items"])
+def item_filter_options(
+    request: Request,
+    project_id: Annotated[list[str], Query()] = [],
+    exclude_project_id: Annotated[list[str], Query()] = [],
+):
+    return run(request, lambda service: service.item_filter_options(project_id, exclude_project_id))
+
+
 @router.get("/items", response_model=s.ItemPage, tags=["Items"])
 def items(request: Request, query: Annotated[s.ItemQuery, Query()]):
     return run(request, lambda service: service.query_items(query.model_dump()))
@@ -810,16 +846,35 @@ def delete_label(request: Request, project_id: str, label_id: str):
     )
 
 
+@router.get("/items/{item_id}/threads", tags=["Comments"])
+def comment_threads(
+    request: Request, item_id: str, state: str | None = None, offset: int = 0, limit: int = 50
+):
+    return run(request, lambda service: service.list_threads(item_id, state, offset, limit))
+
+
+@router.patch("/items/{item_id}/threads/{thread_id}", tags=["Comments"])
+def update_comment_thread(request: Request, item_id: str, thread_id: str, body: s.ThreadPatch):
+    return run(
+        request,
+        lambda service: service.update_thread(
+            item_id, thread_id, body.model_dump(exclude_unset=True), expected(request)
+        ),
+        True,
+        body.model_dump(exclude_unset=True),
+    )
+
+
 @router.get("/items/{item_id}/comments", tags=["Comments"])
 def comments(request: Request, item_id: str, offset: int = 0, limit: int = 50):
     return run(request, lambda service: service.list_comments(item_id, offset, limit))
 
 
 @router.post("/items/{item_id}/comments", status_code=201, tags=["Comments"])
-def create_comment(request: Request, item_id: str, body: s.CommentBody):
+def create_comment(request: Request, item_id: str, body: s.CommentCreate):
     return run(
         request,
-        lambda service: service.create_comment(item_id, body.body),
+        lambda service: service.create_comment(item_id, body.body, body.reply_to_id),
         True,
         body.model_dump(),
         201,

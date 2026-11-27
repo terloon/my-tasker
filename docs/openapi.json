@@ -365,6 +365,158 @@
         ]
       }
     },
+    "/api/v1/me/item-filters": {
+      "get": {
+        "tags": [
+          "Saved filters"
+        ],
+        "summary": "Item Filters",
+        "operationId": "item_filters_api_v1_me_item_filters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedItemFilterOut"
+                  },
+                  "type": "array",
+                  "title": "Response Item Filters Api V1 Me Item Filters Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "BrowserSession": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Saved filters"
+        ],
+        "summary": "Create Item Filter",
+        "operationId": "create_item_filter_api_v1_me_item_filters_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedItemFilterCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedItemFilterOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/me/item-filters/{filter_id}": {
+      "delete": {
+        "tags": [
+          "Saved filters"
+        ],
+        "summary": "Delete Item Filter",
+        "operationId": "delete_item_filter_api_v1_me_item_filters__filter_id__delete",
+        "parameters": [
+          {
+            "name": "filter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Filter Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current record version, optionally quoted as an ETag."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "BrowserSession": []
+          }
+        ]
+      }
+    },
     "/api/v1/metadata": {
       "get": {
         "tags": [
@@ -2215,6 +2367,73 @@
         ]
       }
     },
+    "/api/v1/items/filter-options": {
+      "get": {
+        "tags": [
+          "Items"
+        ],
+        "summary": "Item Filter Options",
+        "operationId": "item_filter_options_api_v1_items_filter_options_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "exclude_project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "title": "Exclude Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemFilterOptionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "BrowserSession": []
+          }
+        ]
+      }
+    },
     "/api/v1/items": {
       "get": {
         "tags": [
@@ -2328,6 +2547,110 @@
             }
           },
           {
+            "name": "exclude_project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Exclude Project Id"
+            }
+          },
+          {
+            "name": "exclude_sprint_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Exclude Sprint Id"
+            }
+          },
+          {
+            "name": "exclude_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "story",
+                  "task",
+                  "bug"
+                ],
+                "type": "string"
+              },
+              "title": "Exclude Type"
+            }
+          },
+          {
+            "name": "exclude_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "open",
+                  "open_question",
+                  "in_progress",
+                  "blocked",
+                  "done",
+                  "cancelled"
+                ],
+                "type": "string"
+              },
+              "title": "Exclude State"
+            }
+          },
+          {
+            "name": "exclude_assignee_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Exclude Assignee Id"
+            }
+          },
+          {
+            "name": "exclude_label_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Exclude Label Id"
+            }
+          },
+          {
+            "name": "exclude_priority",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "urgent"
+                ],
+                "type": "string"
+              },
+              "title": "Exclude Priority"
+            }
+          },
+          {
             "name": "backlog",
             "in": "query",
             "required": false,
@@ -2345,6 +2668,26 @@
               "type": "boolean",
               "default": false,
               "title": "Unassigned"
+            }
+          },
+          {
+            "name": "exclude_backlog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Exclude Backlog"
+            }
+          },
+          {
+            "name": "exclude_unassigned",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Exclude Unassigned"
             }
           },
           {
@@ -2625,6 +2968,110 @@
             }
           },
           {
+            "name": "exclude_project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Exclude Project Id"
+            }
+          },
+          {
+            "name": "exclude_sprint_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Exclude Sprint Id"
+            }
+          },
+          {
+            "name": "exclude_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "story",
+                  "task",
+                  "bug"
+                ],
+                "type": "string"
+              },
+              "title": "Exclude Type"
+            }
+          },
+          {
+            "name": "exclude_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "open",
+                  "open_question",
+                  "in_progress",
+                  "blocked",
+                  "done",
+                  "cancelled"
+                ],
+                "type": "string"
+              },
+              "title": "Exclude State"
+            }
+          },
+          {
+            "name": "exclude_assignee_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Exclude Assignee Id"
+            }
+          },
+          {
+            "name": "exclude_label_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Exclude Label Id"
+            }
+          },
+          {
+            "name": "exclude_priority",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "urgent"
+                ],
+                "type": "string"
+              },
+              "title": "Exclude Priority"
+            }
+          },
+          {
             "name": "backlog",
             "in": "query",
             "required": false,
@@ -2642,6 +3089,26 @@
               "type": "boolean",
               "default": false,
               "title": "Unassigned"
+            }
+          },
+          {
+            "name": "exclude_backlog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Exclude Backlog"
+            }
+          },
+          {
+            "name": "exclude_unassigned",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Exclude Unassigned"
             }
           },
           {
@@ -3993,6 +4460,175 @@
         ]
       }
     },
+    "/api/v1/items/{item_id}/threads": {
+      "get": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Comment Threads",
+        "operationId": "comment_threads_api_v1_items__item_id__threads_get",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "BrowserSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/items/{item_id}/threads/{thread_id}": {
+      "patch": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Update Comment Thread",
+        "operationId": "update_comment_thread_api_v1_items__item_id__threads__thread_id__patch",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current record version, optionally quoted as an ETag."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThreadPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "BrowserSession": []
+          }
+        ]
+      }
+    },
     "/api/v1/items/{item_id}/comments": {
       "get": {
         "tags": [
@@ -4091,7 +4727,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CommentBody"
+                "$ref": "#/components/schemas/CommentCreate"
               }
             }
           }
@@ -4742,6 +5378,33 @@
         ],
         "title": "CommentBody"
       },
+      "CommentCreate": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "reply_to_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "CommentCreate"
+      },
       "Credentials": {
         "properties": {
           "username": {
@@ -4764,6 +5427,25 @@
           "password"
         ],
         "title": "Credentials"
+      },
+      "FilterOptionOut": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "FilterOptionOut"
       },
       "Grant": {
         "properties": {
@@ -5153,6 +5835,39 @@
         ],
         "title": "ItemCreate"
       },
+      "ItemFilterOptionsOut": {
+        "properties": {
+          "sprints": {
+            "items": {
+              "$ref": "#/components/schemas/FilterOptionOut"
+            },
+            "type": "array",
+            "title": "Sprints"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/FilterOptionOut"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "assignees": {
+            "items": {
+              "$ref": "#/components/schemas/FilterOptionOut"
+            },
+            "type": "array",
+            "title": "Assignees"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "sprints",
+          "labels",
+          "assignees"
+        ],
+        "title": "ItemFilterOptionsOut"
+      },
       "ItemOut": {
         "properties": {
           "id": {
@@ -5493,6 +6208,257 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ItemPatch"
+      },
+      "ItemQuery": {
+        "properties": {
+          "project_id": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Project Id"
+          },
+          "sprint_id": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sprint Id"
+          },
+          "type": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "story",
+                "task",
+                "bug"
+              ]
+            },
+            "type": "array",
+            "title": "Type"
+          },
+          "state": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "open",
+                "open_question",
+                "in_progress",
+                "blocked",
+                "done",
+                "cancelled"
+              ]
+            },
+            "type": "array",
+            "title": "State"
+          },
+          "assignee_id": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assignee Id"
+          },
+          "label_id": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Label Id"
+          },
+          "priority": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "urgent"
+              ]
+            },
+            "type": "array",
+            "title": "Priority"
+          },
+          "exclude_project_id": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exclude Project Id"
+          },
+          "exclude_sprint_id": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exclude Sprint Id"
+          },
+          "exclude_type": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "story",
+                "task",
+                "bug"
+              ]
+            },
+            "type": "array",
+            "title": "Exclude Type"
+          },
+          "exclude_state": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "open",
+                "open_question",
+                "in_progress",
+                "blocked",
+                "done",
+                "cancelled"
+              ]
+            },
+            "type": "array",
+            "title": "Exclude State"
+          },
+          "exclude_assignee_id": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exclude Assignee Id"
+          },
+          "exclude_label_id": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exclude Label Id"
+          },
+          "exclude_priority": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "urgent"
+              ]
+            },
+            "type": "array",
+            "title": "Exclude Priority"
+          },
+          "backlog": {
+            "type": "boolean",
+            "title": "Backlog",
+            "default": false
+          },
+          "unassigned": {
+            "type": "boolean",
+            "title": "Unassigned",
+            "default": false
+          },
+          "exclude_backlog": {
+            "type": "boolean",
+            "title": "Exclude Backlog",
+            "default": false
+          },
+          "exclude_unassigned": {
+            "type": "boolean",
+            "title": "Exclude Unassigned",
+            "default": false
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q"
+          },
+          "updated_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated Since"
+          },
+          "blocked_by_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked By Item Id"
+          },
+          "blocks_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocks Item Id"
+          },
+          "ready_to_resume": {
+            "type": "boolean",
+            "title": "Ready To Resume",
+            "default": false
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "key",
+              "title",
+              "priority",
+              "state",
+              "created_at",
+              "updated_at",
+              "rank"
+            ],
+            "title": "Sort",
+            "default": "updated_at"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "title": "Direction",
+            "default": "desc"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 50
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ItemQuery"
       },
       "LabelOut": {
         "properties": {
@@ -5868,6 +6834,72 @@
         ],
         "title": "ResumeCommand"
       },
+      "SavedItemFilterCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "query": {
+            "$ref": "#/components/schemas/ItemQuery"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "list",
+              "hierarchy"
+            ],
+            "title": "View",
+            "default": "list"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "query"
+        ],
+        "title": "SavedItemFilterCreate"
+      },
+      "SavedItemFilterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "query": {
+            "$ref": "#/components/schemas/ItemQuery"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "list",
+              "hierarchy"
+            ],
+            "title": "View"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "query",
+          "view",
+          "created_at"
+        ],
+        "title": "SavedItemFilterOut"
+      },
       "SprintCreate": {
         "properties": {
           "name": {
@@ -6029,6 +7061,24 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SprintPatch"
+      },
+      "ThreadPatch": {
+        "properties": {
+          "resolved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ThreadPatch"
       },
       "UserCreate": {
         "properties": {

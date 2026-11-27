@@ -275,6 +275,24 @@ def create_mcp(engine, settings):
         {"query": (s.ItemQuery, Field(default_factory=s.ItemQuery))},
         lambda service, a: service.query_items(a.query.model_dump()),
     )
+    register("list_item_filters", {}, lambda service, a: service.list_item_filters())
+    register(
+        "create_item_filter",
+        {"data": (s.SavedItemFilterCreate, ...)},
+        lambda service, a: service.create_item_filter(
+            a.data.name,
+            a.data.query.model_dump(exclude={"offset", "limit"}, exclude_defaults=True),
+            a.data.view,
+        ),
+        True,
+    )
+    register(
+        "delete_item_filter",
+        {"filter_id": ID},
+        lambda service, a: service.delete_item_filter(a.filter_id),
+        True,
+        True,
+    )
     register(
         "get_item", {"item_id": ID}, lambda service, a: service.item_out(service.item(a.item_id))
     )
@@ -394,8 +412,21 @@ def create_mcp(engine, settings):
     )
     register(
         "create_comment",
-        {"item_id": ID, "data": (s.CommentBody, ...)},
-        lambda service, a: service.create_comment(a.item_id, a.data.body),
+        {"item_id": ID, "data": (s.CommentCreate, ...)},
+        lambda service, a: service.create_comment(a.item_id, a.data.body, a.data.reply_to_id),
+        True,
+    )
+    register(
+        "list_comment_threads",
+        {"item_id": ID, "state": (str | None, None), **pagination},
+        lambda service, a: service.list_threads(a.item_id, a.state, a.offset, a.limit),
+    )
+    register(
+        "update_comment_thread",
+        {"item_id": ID, "thread_id": ID, "expected_version": VER, "data": (s.ThreadPatch, ...)},
+        lambda service, a: service.update_thread(
+            a.item_id, a.thread_id, a.data.model_dump(exclude_unset=True), a.expected_version
+        ),
         True,
     )
     register(

@@ -56,6 +56,9 @@ def test_real_mcp_handshake_tools_permissions_and_revocation(tmp_path):
                         async with ClientSession(read, write) as session:
                             await session.initialize()
                             tools = await session.list_tools()
+                            names = {tool.name for tool in tools.tools}
+                            assert {"list_comment_threads", "update_comment_thread"} <= names
+                            assert not {"get_agent_work", "reply_to_agent_work"} & names
                             assert {t.name for t in tools.tools} >= {
                                 "create_item",
                                 "get_item",
@@ -119,6 +122,33 @@ def test_real_mcp_handshake_tools_permissions_and_revocation(tmp_path):
                             assert not created.isError, created
                             item = created.structuredContent
                             assert item["state"] == "open"
+                            excluded = await session.call_tool(
+                                "query_items",
+                                {"arguments": {"query": {"exclude_state": ["open"]}}},
+                            )
+                            assert excluded.structuredContent["items"] == []
+                            saved = await session.call_tool(
+                                "create_item_filter",
+                                {
+                                    "arguments": {
+                                        "data": {
+                                            "name": "Agent work",
+                                            "query": {"exclude_state": ["done", "cancelled"]},
+                                        }
+                                    }
+                                },
+                            )
+                            assert not saved.isError
+                            listed = await session.call_tool("list_item_filters", {"arguments": {}})
+                            assert (
+                                listed.structuredContent["items"][0]["id"]
+                                == saved.structuredContent["id"]
+                            )
+                            removed = await session.call_tool(
+                                "delete_item_filter",
+                                {"arguments": {"filter_id": saved.structuredContent["id"]}},
+                            )
+                            assert not removed.isError
                             denied = await session.call_tool(
                                 "update_item",
                                 {

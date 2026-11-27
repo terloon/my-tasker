@@ -240,6 +240,14 @@ class WorkService(Service):
             vals = values(key)
             if vals:
                 rows = [r for r in rows if r[key] in vals]
+        for key in ("project_id", "sprint_id", "type", "state", "assignee_id", "priority"):
+            excluded = set(values("exclude_" + key))
+            if excluded:
+                rows = [r for r in rows if r[key] not in excluded]
+        if q.get("exclude_backlog"):
+            rows = [r for r in rows if r["sprint_id"] is not None]
+        if q.get("exclude_unassigned"):
+            rows = [r for r in rows if r["assignee_id"] is not None]
         sprint_ids, assignees = values("sprint_id"), values("assignee_id")
         if sprint_ids or q.get("backlog"):
             rows = [
@@ -285,17 +293,18 @@ class WorkService(Service):
                     False, 422, "invalid_timestamp", "Use an ISO 8601 timestamp for updated_since."
                 )
             rows = [r for r in rows if datetime.fromisoformat(r["updated_at"]) >= since]
-        if values("label_id"):
+        if values("label_id") or values("exclude_label_id"):
             wanted = set(values("label_id"))
-            rows = [
-                r
-                for r in rows
-                if wanted
-                <= {
+            excluded = set(values("exclude_label_id"))
+            matching_labels = []
+            for row in rows:
+                assigned = {
                     x["label_id"]
-                    for x in self.rows(m.item_labels, m.item_labels.c.item_id == r["id"])
+                    for x in self.rows(m.item_labels, m.item_labels.c.item_id == row["id"])
                 }
-            ]
+                if wanted <= assigned and not excluded.intersection(assigned):
+                    matching_labels.append(row)
+            rows = matching_labels
         if q.get("blocked_by_item_id"):
             ids = {
                 e["source_id"]

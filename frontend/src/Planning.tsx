@@ -1,4 +1,4 @@
-import { Button } from "./controls";
+import { ActionMenu, Button, type MenuAction } from "./controls";
 import { ItemType, TypeIcon } from "./ItemType";
 import SelectField from "./SelectField";
 import { Markdown } from "./Markdown";
@@ -11,7 +11,6 @@ import {
   label,
   priorities,
   query,
-  reorderItem,
   states,
   types,
   when,
@@ -40,7 +39,7 @@ import {
   useWrite,
 } from "./ui";
 import { CloseSprint, ItemEditor, MoveDialog, SprintEditor } from "./dialogs";
-import { orderAfter, orderBefore } from "./planning-order";
+import { orderBefore } from "./planning-order";
 import {
   reorderSprintStage,
   sprintStage,
@@ -627,42 +626,55 @@ function SprintWorkspace({ sprint }: { sprint: Sprint }) {
     setDrag(null);
     setOver(null);
   }
-  function questionAction(item: Item) {
+  async function flagQuestion(item: Item) {
+    if (w.busy) return;
     const hasQuestion = item.state === "open_question";
-    if (!hasQuestion && item.state !== "open") return null;
+    const updated = await w
+      .execute(
+        () =>
+          api<Item>(`/items/${item.id}`, {
+            method: "PATCH",
+            version: item.version,
+            body: { state: hasQuestion ? "open" : "open_question" },
+          }),
+        hasQuestion
+          ? `${item.key} returned to Open.`
+          : `Open question flagged on ${item.key}.`,
+      )
+      .catch(() => null);
+    if (updated)
+      setSelected((previous) =>
+        previous[item.id] ? { ...previous, [item.id]: updated } : previous,
+      );
+  }
+  function itemMenu(item: Item) {
+    const actions: MenuAction[] = [];
+    if (
+      (!item.sprint_id || editable) &&
+      (item.state === "open" || item.state === "open_question")
+    )
+      actions.push({
+        label:
+          item.state === "open_question" ? "Return to Open" : "Flag Question",
+        onSelect: () => void flagQuestion(item),
+      });
+    actions.push({
+      label: "Move to Sprint",
+      onSelect: () => setMoving([item]),
+    });
+    if (item.sprint_id)
+      actions.push({
+        label: "Move to Backlog",
+        onSelect: () => void move([item], null),
+      });
     return (
-      <Button
-        className="btn small ghost"
+      <ActionMenu
+        label={`Actions for ${item.key}`}
+        className="btn small"
+        trigger="…"
+        actions={actions}
         disabled={w.busy}
-        aria-label={
-          hasQuestion
-            ? `Return ${item.key} to Open`
-            : `Flag ${item.key} as an open question`
-        }
-        onClick={async () => {
-          const updated = await w
-            .execute(
-              () =>
-                api<Item>(`/items/${item.id}`, {
-                  method: "PATCH",
-                  version: item.version,
-                  body: { state: hasQuestion ? "open" : "open_question" },
-                }),
-              hasQuestion
-                ? `${item.key} returned to Open.`
-                : `Open question flagged on ${item.key}.`,
-            )
-            .catch(() => null);
-          if (updated)
-            setSelected((previous) =>
-              previous[item.id]
-                ? { ...previous, [item.id]: updated }
-                : previous,
-            );
-        }}
-      >
-        {hasQuestion ? "Return to Open" : "Flag question"}
-      </Button>
+      />
     );
   }
   async function move(backlogItems: Item[], destination: string | null) {
@@ -724,17 +736,6 @@ function SprintWorkspace({ sprint }: { sprint: Sprint }) {
       "Sprint order updated.",
     );
   }
-  function moveSprintItem(item: Item, index: number, delta: -1 | 1) {
-    if (!questionsOnly)
-      return w.execute(() => reorderItem(item, delta), "Sprint order updated.");
-    const neighbor = visibleItems[index + delta];
-    if (!neighbor) return;
-    const ordered =
-      delta < 0
-        ? orderBefore(sprintItems, item.id, neighbor.id)
-        : orderAfter(sprintItems, item.id, neighbor.id);
-    return saveSprintOrder(sprintItems, ordered);
-  }
   function allow(e: DragEvent, target: string) {
     if (editable && dragging.current && !w.busy) {
       e.preventDefault();
@@ -786,47 +787,6 @@ function SprintWorkspace({ sprint }: { sprint: Sprint }) {
           current.snapshot,
           orderBefore(current.snapshot, current.item.id, beforeId),
         );
-      }, "Backlog order updated.");
-    } catch {
-      refreshBacklog();
-    }
-  }
-  async function moveBacklog(
-    item: Item,
-    index: number,
-    direction: -1 | 1 | "top",
-  ) {
-    if (!canOrderBacklog || w.busy) return;
-    const snapshot = backlogOrder.data!.items.slice();
-    try {
-      await w.execute(async () => {
-        checkSnapshot(snapshot, item);
-        let ordered: Item[];
-        if (direction === "top")
-          ordered = orderBefore(snapshot, item.id, snapshot[0]?.id ?? null);
-        else {
-          const position = offset + index + direction;
-          if (position < 0 || position >= (back.data?.total ?? 0)) return;
-          let neighbor = back.data?.items[index + direction];
-          if (!neighbor) {
-            const search = new URLSearchParams(backlogPath.split("?")[1]);
-            search.set("offset", String(position));
-            search.set("limit", "1");
-            neighbor = (await api<Page<Item>>("/items?" + search)).items[0];
-          }
-          if (!neighbor)
-            throw new ApiError(
-              409,
-              "order_scope_changed",
-              "The backlog changed. Reload before reordering.",
-            );
-          checkSnapshot(snapshot, neighbor);
-          ordered =
-            direction === -1
-              ? orderBefore(snapshot, item.id, neighbor.id)
-              : orderAfter(snapshot, item.id, neighbor.id);
-        }
-        await saveBacklogOrder(snapshot, ordered);
       }, "Backlog order updated.");
     } catch {
       refreshBacklog();
@@ -938,48 +898,7 @@ function SprintWorkspace({ sprint }: { sprint: Sprint }) {
                 <State state={item.state} />
                 <Person user={item.assignee} />
                 {can(project, "item", "update") && (
-                  <div className="planning-row-actions">
-                    {editable && questionAction(item)}
-                    {editable && (
-                      <>
-                        <Button
-                          className="btn small ghost"
-                          disabled={!index || w.busy}
-                          aria-label={`Move ${item.key} up`}
-                          onClick={() =>
-                            moveSprintItem(item, index, -1)?.catch(() => {})
-                          }
-                        >
-                          ↑
-                        </Button>
-                        <Button
-                          className="btn small ghost"
-                          disabled={index === visibleItems.length - 1 || w.busy}
-                          aria-label={`Move ${item.key} down`}
-                          onClick={() =>
-                            moveSprintItem(item, index, 1)?.catch(() => {})
-                          }
-                        >
-                          ↓
-                        </Button>
-                      </>
-                    )}
-                    <Button
-                      className="btn small ghost"
-                      disabled={w.busy}
-                      onClick={() => setMoving([item])}
-                    >
-                      Move
-                    </Button>
-                    <Button
-                      className="btn small ghost"
-                      disabled={w.busy}
-                      aria-label={`Move ${item.key} to backlog`}
-                      onClick={() => move([item], null)}
-                    >
-                      To backlog
-                    </Button>
-                  </div>
+                  <div className="planning-row-actions">{itemMenu(item)}</div>
                 )}
               </li>
             ))}
@@ -1038,7 +957,7 @@ function SprintWorkspace({ sprint }: { sprint: Sprint }) {
           <p className="small muted backlog-order-hint">
             Manual order is saved for this project's backlog. With filters, move
             matching items relative to each other; hidden items keep their
-            relative order. ⇈ moves an item to the top of the entire backlog.
+            relative order.
           </p>
         )}
         {backlogEditable && backlogOrder.isPending && (
@@ -1148,7 +1067,7 @@ function SprintWorkspace({ sprint }: { sprint: Sprint }) {
           <ErrorBox error={back.error} retry={() => back.refetch()} />
         ) : back.data?.items.length ? (
           <ul className="planning-items" aria-label="Backlog items">
-            {back.data.items.map((item, index) => (
+            {back.data.items.map((item) => (
               <li
                 data-state={item.state}
                 className={
@@ -1191,55 +1110,7 @@ function SprintWorkspace({ sprint }: { sprint: Sprint }) {
                 <State state={item.state} />
                 <Person user={item.assignee} />
                 {backlogEditable && (
-                  <div className="planning-row-actions">
-                    {questionAction(item)}
-                    <Button
-                      className="btn small ghost"
-                      title="Move to top of backlog"
-                      aria-label={`Move ${item.key} to top of backlog`}
-                      disabled={
-                        !canOrderBacklog ||
-                        w.busy ||
-                        backlogOrder.data?.items[0]?.id === item.id
-                      }
-                      onClick={() => moveBacklog(item, index, "top")}
-                    >
-                      ⇈
-                    </Button>
-                    <Button
-                      className="btn small ghost"
-                      title="Move up"
-                      aria-label={`Move ${item.key} up in backlog`}
-                      disabled={
-                        !canOrderBacklog || w.busy || offset + index === 0
-                      }
-                      onClick={() => moveBacklog(item, index, -1)}
-                    >
-                      ↑
-                    </Button>
-                    <Button
-                      className="btn small ghost"
-                      title="Move down"
-                      aria-label={`Move ${item.key} down in backlog`}
-                      disabled={
-                        !canOrderBacklog ||
-                        w.busy ||
-                        offset + index + 1 >= back.data!.total
-                      }
-                      onClick={() => moveBacklog(item, index, 1)}
-                    >
-                      ↓
-                    </Button>
-                    {editable && (
-                      <Button
-                        className="btn small"
-                        disabled={w.busy}
-                        onClick={() => move([item], sprint.id)}
-                      >
-                        Add to sprint ↑
-                      </Button>
-                    )}
-                  </div>
+                  <div className="planning-row-actions">{itemMenu(item)}</div>
                 )}
               </li>
             ))}

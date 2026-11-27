@@ -19,7 +19,7 @@ Use the shared application shell, typography, spacing, colors and component rule
 ## Actions
 
 - Create user
-- Open user details
+- Open a dedicated user details page at `/admin/users/:userId`
 - Filter users
 
 ## States to review
@@ -75,4 +75,4 @@ Status: Ready for review.
 
 Decisions: the layout above is the proposed v1 baseline. Explicit user review is required before labeling this screen Approved; that label is a review record and does not block creating or refining previews.
 
-Revision notes: None yet.
+Revision notes: User names and Details navigate to a dedicated page; the prior right-side details panel and native session-link controls are removed.

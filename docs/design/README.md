@@ -38,7 +38,7 @@ If your browser restricts local embedded previews, serve this directory on loopb
 | 20 | [Manage project labels](20-label-manager/design.md) | Dialog | `Item label picker or Project overview overlay` | [Preview](20-label-manager/index.html) |
 | 21 | [Attachment preview](21-attachment-preview/design.md) | Dialog | `Item detail overlay` | [Preview](21-attachment-preview/index.html) |
 | 22 | [Create or edit user](22-user-editor/design.md) | Dialog | `User administration overlay` | [Preview](22-user-editor/index.html) |
-| 23 | [User details and account actions](23-user-detail/design.md) | Side panel | `User administration side panel` | [Preview](23-user-detail/index.html) |
+| 23 | [User details and account actions](23-user-detail/design.md) | Page | `/admin/users/:userId` | [Preview](23-user-detail/index.html) |
 | 24 | [One-time agent credentials](24-agent-credentials/design.md) | Dialog | `After agent creation or rotation` | [Preview](24-agent-credentials/index.html) |
 | 25 | [Change or reset password](25-password-editor/design.md) | Dialog | `Account settings or User details overlay` | [Preview](25-password-editor/index.html) |
 | 26 | [Delete or disable confirmation](26-delete-confirmation/design.md) | Dialog | `Resource-specific overlay` | [Preview](26-delete-confirmation/index.html) |

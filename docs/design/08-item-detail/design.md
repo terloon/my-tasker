@@ -26,6 +26,12 @@ Use the shared application shell, typography, spacing, colors and component rule
 - Read activity
 - Delete item
 
+## Threaded discussion update
+
+Comments are grouped by their initial comment. Replies to either the initial comment or any reply appear one level beneath that initial comment. Existing comments become individual unresolved threads. Each thread exposes Resolve/Reopen and All/Unresolved/Resolved filtering using the shared Material select. A human follow-up reopens the thread without changing item state.
+
+The thread controls use comment permissions. Status, edits, deletions, and replies are included in item activity. Deleting an initial comment preserves its replies under a deleted-comment placeholder. Native agent assignment, session linking, and automated response controls have been removed; agents can still comment through the ordinary authenticated API and MCP.
+
 ## States to review
 
 Use the gallery's State selector or the standalone preview's State control. Each variant retains the same screen identity and folder.

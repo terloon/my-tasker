@@ -237,6 +237,22 @@
 .wrap {
   overflow-wrap: anywhere;
 }
+.item-filter-set {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.item-filter-set legend {
+  padding: 0 5px;
+  font-weight: 600;
+}
+.saved-item-filters > .planner-select {
+  flex: 0 1 300px;
+}
 .work-card a.item-title {
   color: var(--text);
 }
@@ -572,7 +588,7 @@ h1[tabindex="-1"]:focus {
 .planning-row-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px;
+  gap: 6px;
   justify-content: flex-end;
   max-width: 205px;
 }
@@ -843,5 +859,41 @@ h1[tabindex="-1"]:focus {
   .planning-active-actions {
     justify-content: flex-start;
     max-width: none;
+  }
+}
+
+.comment-thread {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.comment-thread .comment {
+  margin: 16px 0;
+}
+.thread-header {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.thread-unresolved {
+  color: var(--warning);
+}
+.thread-replies {
+  margin-left: 20px;
+  padding-left: 16px;
+  border-left: 2px solid var(--line);
+}
+.thread-reply-compose {
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .comment-thread {
+    padding: 12px;
+  }
+  .thread-replies {
+    margin-left: 8px;
+    padding-left: 10px;
   }
 }

@@ -2,7 +2,7 @@ import { Button } from "./controls";
 import SelectField from "./SelectField";
 import { ask } from "./ui";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api, label, type Grants, type Page, type User } from "./api/client";
 import {
   Empty,
@@ -24,7 +24,6 @@ export function Users() {
   const [kind, setKind] = useState("");
   const [status, setStatus] = useState("");
   const [create, setCreate] = useState(false);
-  const [selected, setSelected] = useState<User | null>(null);
   const [credential, setCredential] = useState<User | null>(null);
   const q = useData<Page<User>>(
     ["users", offset, kind, status],
@@ -96,7 +95,9 @@ export function Users() {
                 {q.data?.items.map((u) => (
                   <tr key={u.id}>
                     <td>
-                      <Person user={u} />
+                      <Link to={`/admin/users/${u.id}`}>
+                        <Person user={u} />
+                      </Link>
                     </td>
                     <td className="mono small">{u.username}</td>
                     <td>{label(u.kind)}</td>
@@ -105,12 +106,12 @@ export function Users() {
                       {u.enabled ? "Enabled" : "Disabled"}
                     </td>
                     <td>
-                      <Button
+                      <Link
                         className="btn small ghost"
-                        onClick={() => setSelected(u)}
+                        to={`/admin/users/${u.id}`}
                       >
                         Details →
-                      </Button>
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -126,16 +127,6 @@ export function Users() {
           onCreated={(u) => {
             setCreate(false);
             if (u.generated_password) setCredential(u);
-          }}
-        />
-      )}{" "}
-      {selected && (
-        <UserDetail
-          user={selected}
-          onClose={() => setSelected(null)}
-          onCredential={(u) => {
-            setSelected(null);
-            setCredential(u);
           }}
         />
       )}{" "}
@@ -198,6 +189,7 @@ function UserEditor({
             className="btn primary"
             disabled={
               w.busy ||
+              (!!initial && !name.trim()) ||
               (kind === "human" &&
                 (!name.trim() ||
                   (!initial && (!username.trim() || password.length < 12))))
@@ -231,7 +223,11 @@ function UserEditor({
             ]}
           />
         )}
-        <Field name={"Display name" + (kind === "agent" ? " (optional)" : "")}>
+        <Field
+          name={
+            "Display name" + (!initial && kind === "agent" ? " (optional)" : "")
+          }
+        >
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -239,10 +235,12 @@ function UserEditor({
           />
         </Field>
         {kind === "agent" ? (
-          <div className="callout">
-            A unique username and UUID password are generated. The password is
-            shown once after creation.
-          </div>
+          !initial && (
+            <div className="callout">
+              A unique username and UUID password are generated. The password is
+              shown once after creation.
+            </div>
+          )
         ) : (
           <>
             {!initial && (
@@ -275,61 +273,75 @@ function UserEditor({
             </label>
           </>
         )}
-        <p className="small muted">
-          New users have no project access until permissions are granted.
-        </p>
+        {!initial && (
+          <p className="small muted">
+            New users have no project access until permissions are granted.
+          </p>
+        )}
       </div>
     </Modal>
   );
 }
 
-function UserDetail({
-  user: initial,
-  onClose,
-  onCredential,
-}: {
-  user: User;
-  onClose: () => void;
-  onCredential: (u: User) => void;
-}) {
-  const q = useData<User>(["user", initial.id], `/users/${initial.id}`);
-  const user = q.data || initial;
+export function UserDetail() {
+  const { userId } = useParams();
+  const { user: currentUser } = useWorkspace();
+  const q = useData<User>(
+    ["user", userId],
+    `/users/${userId}`,
+    !!currentUser.is_admin,
+  );
   const [edit, setEdit] = useState(false);
   const [reset, setReset] = useState(false);
+  const [credential, setCredential] = useState<User | null>(null);
   const w = useWrite();
+  if (!currentUser.is_admin)
+    return (
+      <Empty title="Access denied">Administrator access is required.</Empty>
+    );
+  if (q.isPending) return <Loading />;
+  if (q.error) return <ErrorBox error={q.error} retry={() => q.refetch()} />;
+  const user = q.data;
   return (
     <>
-      <Modal
-        drawer
+      <div className="crumb">
+        <Link to="/admin/users">Back to users</Link>
+      </div>
+      <Heading
         title={user.display_name}
-        subtitle={`${label(user.kind)} · ${user.is_admin ? "Administrator" : "User"}`}
-        onClose={onClose}
-        footer={
-          <Button className="btn" onClick={onClose}>
-            Close
-          </Button>
-        }
-      >
-        <div className="stack">
-          {!!w.error && <ErrorBox error={w.error} />}
-          <div className="field">
-            <span>Username</span>
-            <div className="mono">{user.username}</div>
-          </div>
-          <div className="field">
-            <span>Public user ID</span>
-            <div className="mono small wrap">{user.id}</div>
-            <span className="hint">This is not a password.</span>
-          </div>
-          <p className={user.enabled ? "success-text" : "muted"}>
-            {user.enabled ? "Enabled" : "Disabled"}
-          </p>
-          <Button className="btn" onClick={() => setEdit(true)}>
+        description={`${label(user.kind)} · ${user.is_admin ? "Administrator" : "User"}`}
+        actions={
+          <Button className="btn primary" onClick={() => setEdit(true)}>
             Edit details
           </Button>
+        }
+      />
+      {!!w.error && <ErrorBox error={w.error} />}
+      <section className="panel stack" aria-label="User details">
+        <h2>Account details</h2>
+        <div className="field">
+          <span>Username</span>
+          <div className="mono wrap">{user.username}</div>
+        </div>
+        <div className="field">
+          <span>Public user ID</span>
+          <div className="mono small wrap">{user.id}</div>
+          <span className="hint">This is not a password.</span>
+        </div>
+        <div className="field">
+          <span>Status</span>
+          <span className={user.enabled ? "success-text" : "muted"}>
+            {user.enabled ? "Enabled" : "Disabled"}
+          </span>
+        </div>
+      </section>
+      <section className="panel stack" aria-label="Account actions">
+        <h2>Account actions</h2>
+        <div className="row">
           {user.kind === "agent" ? (
             <Button
               className="btn"
+              disabled={w.busy}
               onClick={async () => {
                 if (
                   await ask(
@@ -342,7 +354,7 @@ function UserDetail({
                       version: user.version,
                     }),
                   )
-                    .then(onCredential)
+                    .then(setCredential)
                     .catch(() => {});
               }}
             >
@@ -355,6 +367,7 @@ function UserDetail({
           )}
           <Button
             className={"btn " + (user.enabled ? "danger" : "")}
+            disabled={w.busy}
             onClick={async () => {
               if (
                 await ask(
@@ -372,24 +385,27 @@ function UserDetail({
           >
             {user.enabled ? "Disable account" : "Enable account"}
           </Button>
-          <p className="small muted">
-            The last enabled human administrator cannot be disabled or demoted.
-          </p>
         </div>
-      </Modal>
+        <p className="small muted">
+          The last enabled human administrator cannot be disabled or demoted.
+        </p>
+      </section>
       {edit && (
         <UserEditor
           initial={user}
           onClose={() => setEdit(false)}
           onCreated={() => setEdit(false)}
         />
-      )}{" "}
+      )}
       {reset && (
         <PasswordDialog
           user={user}
           adminReset
           onClose={() => setReset(false)}
         />
+      )}
+      {credential && (
+        <Credentials user={credential} onClose={() => setCredential(null)} />
       )}
     </>
   );

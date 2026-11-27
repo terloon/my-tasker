@@ -26,10 +26,12 @@ import {
   BlockerBadge,
   Empty,
   ErrorBox,
+  Field,
   Heading,
   ItemLink,
   ItemTable,
   Loading,
+  Modal,
   Pagination,
   SprintQuestionsNotice,
   State,
@@ -299,6 +301,14 @@ export function ItemList() {
   const [moving, setMoving] = useState<Item[] | null>(null);
   const [selected, setSelected] = useState<Record<string, Item>>({});
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [savedId, setSavedId] = useState("");
+  const [savingFilter, setSavingFilter] = useState(false);
+  const [filterName, setFilterName] = useState("");
+  const savedWrite = useWrite();
+  const savedFilters = useData<SavedItemFilter[]>(
+    ["saved-item-filters"],
+    "/me/item-filters",
+  );
   const hierarchy = params.get("view") === "hierarchy";
   const queryParams = new URLSearchParams(params);
   queryParams.delete("view");
@@ -333,21 +343,55 @@ export function ItemList() {
   const selectedProject = projects.find(
     (p) => p.id === (params.get("project_id") || project?.id),
   );
-  const ls = useData<Label[]>(
-    ["labels", selectedProject?.id],
-    `/projects/${selectedProject?.id}/labels`,
-    !!selectedProject && can(selectedProject, "item"),
+  const optionScope = query({
+    project_id: params.getAll("project_id"),
+    exclude_project_id: params.getAll("exclude_project_id"),
+  });
+  const choices = useData<ItemFilterOptions>(
+    ["item-filter-options", optionScope],
+    "/items/filter-options?" + optionScope,
+    filters,
   );
-  const users = useData<User[]>(
-    ["assignees", selectedProject?.id],
-    `/projects/${selectedProject?.id}/assignees`,
-    !!selectedProject && can(selectedProject, "item"),
-  );
-  const sp = useCollection<Sprint>(
-    ["sprints", selectedProject?.id],
-    `/projects/${selectedProject?.id}/sprints?limit=200`,
-    !!selectedProject && can(selectedProject, "sprint"),
-  );
+  function applySavedFilter(saved: SavedItemFilter) {
+    const { offset: _offset, limit: _limit, ...criteria } = saved.query;
+    const next = new URLSearchParams(query(criteria));
+    if (saved.view === "hierarchy") next.set("view", "hierarchy");
+    setSavedId(saved.id);
+    setCollapsed(new Set());
+    setSelected({});
+    setParams(next);
+  }
+  async function saveCurrentFilter() {
+    const criteria: Record<string, unknown> = {};
+    for (const [key, value] of queryParams) {
+      if (key === "offset" || key === "limit") continue;
+      criteria[key] = itemSetKeys.some(
+        (field) => key === field || key === "exclude_" + field,
+      )
+        ? queryParams.getAll(key)
+        : itemBooleanKeys.includes(key)
+          ? value === "true"
+          : value;
+    }
+    try {
+      const saved = await savedWrite.execute(() =>
+        api<SavedItemFilter>("/me/item-filters", {
+          method: "POST",
+          key: crypto.randomUUID(),
+          body: {
+            name: filterName,
+            query: criteria,
+            view: hierarchy ? "hierarchy" : "list",
+          },
+        }),
+      );
+      setSavedId(saved.id);
+      setSavingFilter(false);
+      setFilterName("");
+    } catch {
+      // Keep the entered name and criteria available for correction.
+    }
+  }
   return (
     <>
       <Heading
@@ -409,6 +453,80 @@ export function ItemList() {
           </Button>
         )}
       </div>
+      <div className="filters saved-item-filters">
+        <SelectField
+          ariaLabel="Saved filters"
+          value={savedId}
+          unavailableLabel="Filter unavailable"
+          onChange={(id) => {
+            setSavedId(id);
+            const saved = savedFilters.data?.find((entry) => entry.id === id);
+            if (saved) applySavedFilter(saved);
+          }}
+          options={[
+            { value: "", label: "Choose a saved filter" },
+            ...(savedFilters.data?.map((saved) => ({
+              value: saved.id,
+              label: saved.name,
+            })) ?? []),
+          ]}
+        />
+        <Button
+          className="btn small"
+          disabled={!savedFilters.data?.some((saved) => saved.id === savedId)}
+          onClick={() => {
+            const saved = savedFilters.data?.find(
+              (entry) => entry.id === savedId,
+            );
+            if (saved) applySavedFilter(saved);
+          }}
+        >
+          Apply
+        </Button>
+        <Button
+          className="btn small"
+          onClick={() => {
+            savedWrite.setError(undefined);
+            setSavingFilter(true);
+          }}
+        >
+          Save current filters
+        </Button>
+        <Button
+          className="btn ghost small danger-text"
+          disabled={
+            savedWrite.busy ||
+            !savedFilters.data?.some((saved) => saved.id === savedId)
+          }
+          onClick={async () => {
+            const saved = savedFilters.data?.find(
+              (entry) => entry.id === savedId,
+            );
+            if (
+              saved &&
+              (await ask("Delete saved filter “" + saved.name + "”?"))
+            ) {
+              await savedWrite
+                .execute(() =>
+                  api("/me/item-filters/" + saved.id, { method: "DELETE" }),
+                )
+                .then(() => setSavedId(""))
+                .catch(() => {});
+            }
+          }}
+        >
+          Delete saved filter
+        </Button>
+      </div>
+      {savedFilters.error && (
+        <ErrorBox
+          error={savedFilters.error}
+          retry={() => savedFilters.refetch()}
+        />
+      )}
+      {!savingFilter && !!savedWrite.error && (
+        <ErrorBox error={savedWrite.error} />
+      )}
       {columns && (
         <div className="quiet-band">
           <label className="check">
@@ -423,50 +541,42 @@ export function ItemList() {
       )}
       {filters && (
         <div className="panel stack">
+          {choices.error && (
+            <ErrorBox error={choices.error} retry={() => choices.refetch()} />
+          )}
           <div className="two-fields">
-            <Multi
-              name="Projects"
-              value={params.getAll("project_id")}
-              options={projects.map((p) => [p.id, p.name])}
-              onChange={(v) => filter("project_id", v)}
-            />
-            <Multi
-              name="Types"
-              itemTypes
-              value={params.getAll("type")}
-              options={types.map((t) => [t, label(t)])}
-              onChange={(v) => filter("type", v)}
-            />
-            <Multi
-              name="States"
-              value={params.getAll("state")}
-              options={states.map((t) => [t, label(t)])}
-              onChange={(v) => filter("state", v)}
-            />
-            <Multi
-              name="Priorities"
-              value={params.getAll("priority")}
-              options={priorities.map((t) => [t, label(t)])}
-              onChange={(v) => filter("priority", v)}
-            />
-            <Multi
-              name="Sprints"
-              value={params.getAll("sprint_id")}
-              options={sp.data?.items.map((t) => [t.id, t.title]) || []}
-              onChange={(v) => filter("sprint_id", v)}
-            />
-            <Multi
-              name="Assignees"
-              value={params.getAll("assignee_id")}
-              options={users.data?.map((t) => [t.id, t.display_name]) || []}
-              onChange={(v) => filter("assignee_id", v)}
-            />
-            <Multi
-              name="Labels (match all)"
-              value={params.getAll("label_id")}
-              options={ls.data?.map((t) => [t.id, t.name]) || []}
-              onChange={(v) => filter("label_id", v)}
-            />
+            {itemSetKeys.map((key) => (
+              <SetFilter
+                key={key}
+                name={itemSetNames[key]}
+                include={params.getAll(key)}
+                exclude={params.getAll("exclude_" + key)}
+                itemTypes={key === "type"}
+                options={
+                  key === "project_id"
+                    ? projects.map((p) => ({ value: p.id, label: p.name }))
+                    : key === "type"
+                      ? types.map((value) => ({ value, label: label(value) }))
+                      : key === "state"
+                        ? states.map((value) => ({
+                            value,
+                            label: label(value),
+                          }))
+                        : key === "priority"
+                          ? priorities.map((value) => ({
+                              value,
+                              label: label(value),
+                            }))
+                          : key === "sprint_id"
+                            ? (choices.data?.sprints ?? [])
+                            : key === "assignee_id"
+                              ? (choices.data?.assignees ?? [])
+                              : (choices.data?.labels ?? [])
+                }
+                onInclude={(values) => filter(key, values)}
+                onExclude={(values) => filter("exclude_" + key, values)}
+              />
+            ))}
             <label className="field">
               <span>Updated since</span>
               <input
@@ -512,6 +622,8 @@ export function ItemList() {
             {[
               ["backlog", "Include Backlog"],
               ["unassigned", "Include Unassigned"],
+              ["exclude_backlog", "Exclude Backlog"],
+              ["exclude_unassigned", "Exclude Unassigned"],
               ["ready_to_resume", "Ready to resume only"],
             ].map(([key, name]) => (
               <label className="check" key={key}>
@@ -527,9 +639,9 @@ export function ItemList() {
             ))}
           </div>
           <p className="small muted">
-            Match all filter groups. Selected labels must all match; values
-            within other groups match any selection. Filters are saved in this
-            page's URL.
+            Items must match every filter group. Include sets match any selected
+            value, except labels which must all match. Exclude sets remove items
+            matching any selected value and take precedence over includes.
           </p>
         </div>
       )}
@@ -598,6 +710,46 @@ export function ItemList() {
           </>
         )}
       </div>
+      {savingFilter && (
+        <Modal
+          title="Save filters"
+          onClose={() => setSavingFilter(false)}
+          dismissible={!savedWrite.busy}
+          footer={
+            <>
+              <Button
+                className="btn"
+                disabled={savedWrite.busy}
+                onClick={() => setSavingFilter(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="btn primary"
+                disabled={!filterName.trim() || savedWrite.busy}
+                onClick={() => void saveCurrentFilter()}
+              >
+                {savedWrite.busy ? "Saving…" : "Save filter"}
+              </Button>
+            </>
+          }
+        >
+          <div className="stack">
+            {!!savedWrite.error && <ErrorBox error={savedWrite.error} />}
+            <Field name="Filter name">
+              <input
+                value={filterName}
+                onChange={(event) => setFilterName(event.target.value)}
+                maxLength={300}
+              />
+            </Field>
+            <p className="small muted">
+              Saves your current search, filters, sort order and view to your
+              account.
+            </p>
+          </div>
+        </Modal>
+      )}
       {create && (
         <ItemEditor
           projectId={selectedProject!.id}
@@ -617,41 +769,79 @@ export function ItemList() {
   );
 }
 
-import type { Label, User } from "./api/client";
-function Multi({
+type SavedItemFilter =
+  import("./api/generated").components["schemas"]["SavedItemFilterOut"];
+type ItemFilterOptions =
+  import("./api/generated").components["schemas"]["ItemFilterOptionsOut"];
+const itemSetKeys = [
+  "project_id",
+  "type",
+  "state",
+  "priority",
+  "sprint_id",
+  "assignee_id",
+  "label_id",
+] as const;
+const itemSetNames = {
+  project_id: "Projects",
+  type: "Types",
+  state: "States",
+  priority: "Priorities",
+  sprint_id: "Sprints",
+  assignee_id: "Assignees",
+  label_id: "Labels",
+};
+const itemBooleanKeys = [
+  "backlog",
+  "unassigned",
+  "exclude_backlog",
+  "exclude_unassigned",
+  "ready_to_resume",
+];
+
+function SetFilter({
   name,
-  value,
+  include,
+  exclude,
   options,
-  onChange,
-  itemTypes = false,
+  onInclude,
+  onExclude,
+  itemTypes,
 }: {
   name: string;
-  itemTypes?: boolean;
-  value: string[];
-  options: string[][];
-  onChange: (v: string[]) => void;
+  include: string[];
+  exclude: string[];
+  options: { value: string; label: string }[];
+  onInclude: (values: string[]) => void;
+  onExclude: (values: string[]) => void;
+  itemTypes: boolean;
 }) {
+  const choices = options.map((option) => ({
+    ...option,
+    icon: itemTypes ? <TypeIcon type={option.value} /> : undefined,
+  }));
   return (
-    <div>
+    <fieldset className="item-filter-set">
+      <legend>{name}</legend>
       <SelectField
-        title={name}
+        title={name + (name === "Labels" ? " · include all" : " · include")}
         multiple
-        value={value}
-        onChange={onChange}
-        options={options.map(([value, label]) => ({
-          value,
-          label,
-          icon: itemTypes ? <TypeIcon type={value} /> : undefined,
-        }))}
+        value={include}
+        emptyLabel="Any"
+        unavailableLabel="Unavailable selection"
+        options={choices}
+        onChange={onInclude}
       />
-      {itemTypes && (
-        <span className="row type-filter-selection">
-          {value.map((type) => (
-            <ItemType key={type} type={type} />
-          ))}
-        </span>
-      )}
-    </div>
+      <SelectField
+        title={name + (name === "Labels" ? " · exclude any" : " · exclude")}
+        multiple
+        value={exclude}
+        emptyLabel="None"
+        unavailableLabel="Unavailable selection"
+        options={choices}
+        onChange={onExclude}
+      />
+    </fieldset>
   );
 }
 

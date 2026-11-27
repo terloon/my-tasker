@@ -43,7 +43,7 @@ import {
   SprintBoard,
 } from "./pages";
 import ItemDetail from "./ItemDetail";
-import { PasswordDialog, Permissions, Users } from "./admin";
+import { PasswordDialog, Permissions, UserDetail, Users } from "./admin";
 
 const itemDetailPath = "/projects/:id/items/:itemId";
 
@@ -395,6 +395,7 @@ export default function App() {
               <Route path="/items" element={<ItemList />} />
               <Route path={itemDetailPath} element={<ItemDetail />} />
               <Route path="/admin/users" element={<Users />} />
+              <Route path="/admin/users/:userId" element={<UserDetail />} />
               <Route
                 path="/projects/:id/settings/permissions"
                 element={<Permissions />}

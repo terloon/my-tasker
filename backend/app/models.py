@@ -96,6 +96,19 @@ sessions = Table(
     Column("created_at", String, nullable=False),
     choice("kind", ("browser", "api")),
 )
+saved_item_filters = Table(
+    "saved_item_filters",
+    metadata,
+    ident(),
+    Column("user_id", String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("name", String, nullable=False),
+    Column("normalized_name", String, nullable=False),
+    Column("query", JSON, nullable=False),
+    Column("view", String, nullable=False),
+    Column("created_at", String, nullable=False),
+    UniqueConstraint("user_id", "normalized_name"),
+    choice("view", ("list", "hierarchy")),
+)
 projects = Table(
     "projects",
     metadata,
@@ -240,11 +253,23 @@ comments = Table(
     Column("author_id", String, ForeignKey("users.id"), nullable=False),
     Column("last_editor_id", String, ForeignKey("users.id"), nullable=False),
     Column("body", Text, nullable=False),
+    Column("thread_id", String, ForeignKey("comments.id")),
+    Column("resolved_at", String),
+    Column("resolved_by_id", String, ForeignKey("users.id")),
+    Column("deleted_at", String),
+    Column("edited_at", String),
     *timestamps(),
     version(),
     ForeignKeyConstraint(
         ["project_id", "item_id"], ["items.project_id", "items.id"], ondelete="CASCADE"
     ),
+)
+Index(
+    "comment_thread_order",
+    comments.c.item_id,
+    comments.c.thread_id,
+    comments.c.created_at,
+    comments.c.id,
 )
 attachments = Table(
     "attachments",

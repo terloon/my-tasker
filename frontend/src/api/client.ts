@@ -30,6 +30,13 @@ export type Comment = {
   last_editor: User;
   created_at: string;
   updated_at: string;
+  thread_id: string | null;
+  deleted_at: string | null;
+  edited_at: string | null;
+};
+export type CommentThread = Comment & {
+  resolved_at: string | null;
+  replies: Comment[];
 };
 export type Attachment = {
   id: string;

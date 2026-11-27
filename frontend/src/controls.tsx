@@ -25,11 +25,13 @@ export function ActionMenu({
   className,
   trigger,
   actions,
+  disabled = false,
 }: {
   label: string;
   className: string;
   trigger: ReactNode;
   actions: MenuAction[];
+  disabled?: boolean;
 }) {
   const id = useId();
   const menuId = `${id}-menu`;
@@ -41,6 +43,7 @@ export function ActionMenu({
       <Button
         id={id}
         className={className}
+        disabled={disabled}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={!!anchor}
