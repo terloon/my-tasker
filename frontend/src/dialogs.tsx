@@ -214,7 +214,6 @@ export function ItemEditor({
   const [assignee, setAssignee] = useState("");
   const [sprint, setSprint] = useState(sprintId || "");
   const [labels, setLabels] = useState<string[]>([]);
-  const [blockers, setBlockers] = useState<string[]>([]);
   const w = useWrite();
   const nav = useNavigate();
   const selected = projects.find((p) => p.id === pid) || project;
@@ -233,11 +232,6 @@ export function ItemEditor({
     `/projects/${pid}/labels`,
     !!pid,
   );
-  const candidates = useCollection<Item>(
-    ["block-candidates", pid],
-    "/items?" + query({ project_id: [pid], limit: 200 }),
-    state === "blocked" && !!pid,
-  );
   async function save() {
     const result = await w.execute(() =>
       api<Item>(`/projects/${pid}/items`, {
@@ -252,7 +246,6 @@ export function ItemEditor({
           assignee_id: assignee || null,
           sprint_id: sprint || null,
           label_ids: labels,
-          blocked_by_item_ids: blockers,
         },
       }),
     );
@@ -273,8 +266,7 @@ export function ItemEditor({
         priority !== "none" ||
         assignee ||
         sprint !== (sprintId || "") ||
-        labels.length ||
-        blockers.length,
+        labels.length,
       )}
       dismissible={!w.busy}
       footer={(requestClose) => (
@@ -284,12 +276,7 @@ export function ItemEditor({
           </Button>
           <Button
             className="btn primary"
-            disabled={
-              w.busy ||
-              !title.trim() ||
-              !pid ||
-              (state === "blocked" && !blockers.length)
-            }
+            disabled={w.busy || !title.trim() || !pid}
             onClick={() => save().catch(() => {})}
           >
             {w.busy ? "Creating…" : "Create and open"}
@@ -310,7 +297,6 @@ export function ItemEditor({
             setSprint("");
             setLabels([]);
             setAssignee("");
-            setBlockers([]);
           }}
         />
         <div className="two-fields">
@@ -331,7 +317,6 @@ export function ItemEditor({
             options={states.map((s) => ({
               value: s,
               label: label(s),
-              disabled: s === "blocked" && !can(selected, "item", "update"),
             }))}
           />
         </div>
@@ -349,19 +334,6 @@ export function ItemEditor({
             rows={4}
           />
         </Field>
-        {state === "blocked" && (
-          <div className="quiet-band">
-            <h3>Blocked by · at least one required</h3>
-            <CandidatePicker
-              items={
-                candidates.data?.items.filter((i) => i.state !== "cancelled") ||
-                []
-              }
-              selected={blockers}
-              onChange={setBlockers}
-            />
-          </div>
-        )}
         <div className="two-fields">
           <SelectField
             title="Sprint"
@@ -551,120 +523,74 @@ export function MoveDialog({
   );
 }
 
-export function StateDialog({
+export function CancelItemDialog({
   item,
-  target,
   onClose,
 }: {
   item: Item;
-  target: string;
   onClose: () => void;
 }) {
-  const [chosen, setChosen] = useState<string[]>([]);
   const w = useWrite();
-  const candidates = useCollection<Item>(
-    ["block-candidates", item.project_id],
-    "/items?" + query({ project_id: [item.project_id], limit: 200 }),
-    target === "blocked",
-  );
   const impact = useData<Impact>(
     ["cancel-impact", item.id],
     `/items/${item.id}/cancellation-preview`,
-    target === "cancelled",
   );
-  const existing = item.blocker_summary.total;
   async function save() {
     await w.execute(() =>
-      target === "blocked"
-        ? api(`/items/${item.id}`, {
-            method: "PATCH",
-            version: item.version,
-            body: { state: "blocked", blocked_by_item_ids: chosen },
-          })
-        : api(`/items/${item.id}/cancel`, {
-            method: "POST",
-            body: {
-              expected_version: impact.data!.version,
-              impact_revision: impact.data!.impact_revision,
-              confirm_blocker_removal: true,
-            },
-            key: crypto.randomUUID(),
-          }),
+      api(`/items/${item.id}/cancel`, {
+        method: "POST",
+        body: {
+          expected_version: impact.data!.version,
+          impact_revision: impact.data!.impact_revision,
+          confirm_blocker_removal: true,
+        },
+        key: crypto.randomUUID(),
+      }),
     );
     onClose();
   }
   return (
     <Modal
       title={
-        target === "blocked"
-          ? "Move item to Blocked"
-          : impact.data?.affected_items.length
-            ? "Cancel item and remove blocker links?"
-            : "Cancel item?"
+        impact.data?.affected_items.length
+          ? "Cancel item and remove blocker links?"
+          : "Cancel item?"
       }
       subtitle={`${item.key} · ${item.title}`}
       onClose={onClose}
-      wide={target === "blocked" || !!impact.data?.affected_items.length}
+      wide={!!impact.data?.affected_items.length}
       footer={
         <>
           <Button className="btn" onClick={onClose}>
             Keep item unchanged
           </Button>
           <Button
-            className={"btn " + (target === "cancelled" ? "danger" : "primary")}
-            disabled={
-              w.busy ||
-              (target === "blocked" && !existing && !chosen.length) ||
-              (target === "cancelled" && !impact.data)
-            }
+            className="btn danger"
+            disabled={w.busy || !impact.data}
             onClick={() => save().catch(() => {})}
           >
-            {target === "blocked"
-              ? "Add blockers and move to Blocked"
-              : impact.data?.affected_items.length
-                ? "Cancel item and remove links"
-                : "Cancel item"}
+            {impact.data?.affected_items.length
+              ? "Cancel item and remove links"
+              : "Cancel item"}
           </Button>
         </>
       }
     >
       <div className="stack">
-        {!!w.error && <ErrorBox error={w.error} />}{" "}
-        {target === "blocked" ? (
-          <>
-            <p>
-              {existing
-                ? `${existing} existing blocker links already satisfy the requirement. You can add more.`
-                : "Choose at least one item blocking this work."}
-            </p>
-            <CandidatePicker
-              items={
-                candidates.data?.items.filter(
-                  (i) => i.id !== item.id && i.state !== "cancelled",
-                ) || []
-              }
-              selected={chosen}
-              onChange={setChosen}
-            />
-          </>
-        ) : (
-          <>
-            <p>
-              Cancelling {item.key}
-              {impact.data?.affected_items.length
-                ? " will remove it as a blocker for these items. Continue?"
-                : " marks this work as no longer pursued."}
-            </p>
-            {impact.error && (
-              <ErrorBox error={impact.error} retry={() => impact.refetch()} />
-            )}
-            <ImpactList impact={impact.data} />
-            <p className="small muted">
-              Cancellation, blocker-link removal and automatic Open transitions
-              happen together. Other links and dependent items remain.
-            </p>
-          </>
+        {!!w.error && <ErrorBox error={w.error} />}
+        <p>
+          Cancelling {item.key}
+          {impact.data?.affected_items.length
+            ? " will remove it as a blocker for these items. Continue?"
+            : " marks this work as no longer pursued."}
+        </p>
+        {impact.error && (
+          <ErrorBox error={impact.error} retry={() => impact.refetch()} />
         )}
+        <ImpactList impact={impact.data} />
+        <p className="small muted">
+          Other links and dependent item states stay unchanged.
+        </p>
       </div>
     </Modal>
   );
@@ -683,76 +609,11 @@ export function ImpactList({ impact }: { impact?: Impact }) {
               {a.remaining_blockers} blocker links will remain
             </div>
           </div>
-          <span className={"outcome " + (a.will_move_to_open ? "open" : "")}>
-            {a.will_move_to_open
-              ? "Moves to Open"
-              : a.item.state === "blocked"
-                ? "Remains Blocked"
-                : `Remains ${label(a.item.state)}`}
-          </span>
+          <span className="outcome">Remains {label(a.item.state)}</span>
         </div>
       ))}
     </div>
   ) : null;
-}
-
-export function ResumeDialog({
-  item,
-  onClose,
-}: {
-  item: Item;
-  onClose: () => void;
-}) {
-  const w = useWrite();
-  return (
-    <Modal
-      title="All blockers are Done"
-      subtitle={`${item.key} · ${item.title}`}
-      onClose={onClose}
-      footer={
-        <>
-          <Button className="btn" onClick={onClose}>
-            Not now
-          </Button>
-          <Button
-            className="btn primary"
-            disabled={w.busy}
-            onClick={() =>
-              w
-                .execute(
-                  () =>
-                    api(`/items/${item.id}/resume`, {
-                      method: "POST",
-                      body: {
-                        expected_version: item.version,
-                        blocker_revision: item.blocker_summary.blocker_revision,
-                      },
-                      key: crypto.randomUUID(),
-                    }),
-                  "Moved to In progress.",
-                )
-                .then(onClose)
-                .catch(() => {})
-            }
-          >
-            Move to In progress
-          </Button>
-        </>
-      }
-    >
-      <div className="stack">
-        {!!w.error && <ErrorBox error={w.error} />}
-        <p>
-          All {item.blocker_summary.total} blockers are Done. Move this item
-          from Blocked to In progress?
-        </p>
-        <p className="small muted">
-          Not now keeps the item Blocked. You will be asked again the next time
-          you open it.
-        </p>
-      </div>
-    </Modal>
-  );
 }
 
 export function CloseSprint({

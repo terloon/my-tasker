@@ -38,14 +38,6 @@ Use this matrix alongside every screen's own State selector and acceptance check
 
 The gallery explicitly previews major variants. Remaining transient behaviors are acceptance requirements for implementation; a notice in a static design preview is not proof that the real mutation flow exists.
 
-## Dependency states added
+## Current dependency states
 
-| State | Presentation | Required behavior |
-| --- | --- | --- |
-| Blocked requested with zero dependencies | Multi-blocker selection, disabled submit until valid | Links and state commit together; Cancel restores prior state |
-| Blocked with unresolved blockers | Blocked by count and target states | Multiple blockers allowed; no false Ready indicator |
-| All remaining blockers Done | Ready banner plus per-visit resume dialog | Nonempty set only; Not now never persists across visits |
-| Last blocker removed | Open plus All blockers removed feedback | Atomic automatic transition; no In-progress prompt |
-| Cancelling a blocker | Full impact confirmation and result per dependent | Cancel, unlink and zero-link Open transitions commit together |
-| Impact/readiness changed | Refresh/review conflict with original selection retained | No stale acknowledgment or silent state advance |
-| Read-only ready item | Readiness and permission explanation | No enabled mutation control |
+Dependency links do not introduce an item state or board lane. Adding, completing, removing or cancelling dependencies leaves dependent item states unchanged. Cancellation/deletion still confirms and logs link removal. No Blocked-entry or resume dialog is part of the current UI. See [dependency behavior](dependency_flow.md).

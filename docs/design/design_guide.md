@@ -76,7 +76,7 @@ Use sentence case. Keep timestamps quieter than content. Use tabular numerals fo
 | Control boundary | `#66758a` | `#8290a5` |
 | Information / In progress | `#1d4ed8` | `#60a5fa` |
 | Success / Done | `#166534` | `#86efac` |
-| Warning / Blocked | `#92400e` | `#fcd34d` |
+| Warning / Open Question | `#92400e` | `#fcd34d` |
 | Error / destructive text | `#b91c1c` | `#fca5a5` |
 | On-accent text | `#ffffff` | `#0e121b` |
 
@@ -99,7 +99,7 @@ Decorative dividers are not the only visible boundary for form controls. Use the
 
 Light accents use white foreground; dark accents use the dark background token as foreground. Selected soft backgrounds mix 8% of the light accent into a light surface or 12% of the dark accent into a dark surface. Do not put white text on the pale dark-mode accent colors.
 
-Light, Dark and System are modes; accents are a separate preference. System follows live OS changes. An accent must not recolor item outcome meanings. Open and Cancelled use neutral markers, In progress uses information blue, Blocked amber, and Done green, independent of the chosen accent. Cancelled uses a horizontal marker rather than a completion tick.
+Light, Dark and System are modes; accents are a separate preference. System follows live OS changes. An accent must not recolor item outcome meanings. Open and Cancelled use neutral markers, In progress uses information blue, Open Question amber, and Done green, independent of the chosen accent. Cancelled uses a horizontal marker rather than a completion tick.
 
 Use at least 4.5:1 contrast for normal text and 3:1 for large text; meaningful control/focus boundaries need 3:1 against adjacent colors. Follow the existing plan's references to [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Contrast validation notes are in [verification.md](verification.md).
 
@@ -119,7 +119,7 @@ The [component rules](components.md) define navigation, buttons, tables, cards, 
 | Concept | User-facing language and behavior |
 | --- | --- |
 | Sprint lifecycle | Not started, Active, Closed. No Stop, Pause or Resume action. |
-| Item states | Open, In progress, Blocked, Done, Cancelled. Never show Incomplete. |
+| Item states | Open, Open Question, In progress, Done, Cancelled. Blocked and Incomplete are not supported. |
 | Backlog | Items without a sprint. No Start/Close actions on Backlog. |
 | Sprint closure | Done and Cancelled may remain. Move unfinished work to another sprint, preserving states. |
 | Completion | Done counts as completed work; Cancelled is separate. |
@@ -157,7 +157,7 @@ The implementation plan retains domain authority. Revisions to these designs mus
 
 ## Dependency workflow update
 
-Follow [the full dependency design](dependency_flow.md). Entering Blocked requires at least one Blocked by link. A nonempty all-Done blocker set prompts on every item-detail visit about In progress, with no automatic resume. Removing the last link automatically moves a Blocked item to Open. Cancelling a blocker confirms all affected items and resulting automatic Open transitions before committing the compound change.
+Follow [the full dependency design](dependency_flow.md). Blocked by and inverse Blocks are informational links, independent of state. Counts remain visible; no automatic transition or resume prompt is shown. Cancelling/deleting a dependency target confirms link removal for affected items while leaving their states unchanged.
 
 
 ## Required item history

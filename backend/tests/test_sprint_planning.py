@@ -85,7 +85,6 @@ def test_sprint_description_partial_edits_and_statistics(client, project):
         "open": 1,
         "open_question": 0,
         "in_progress": 1,
-        "blocked": 0,
         "done": 1,
         "cancelled": 1,
     }

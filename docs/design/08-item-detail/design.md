@@ -1,5 +1,7 @@
 # Item detail
 
+Current revision: Blocked is no longer an item state or board lane. Dependency links are retained without automatic state changes or resume prompts. See [current dependency behavior](../dependency_flow.md). Historical static previews may still show the retired workflow.
+
 Design baseline: v2, November 9, 2026. **Approved for implementation by the user, November 9, 2026.**
 
 [Open preview](index.html) · [Review in gallery](../index.html#08-item-detail) · [Shared design guide](../design_guide.md) · [All screens](../README.md)
@@ -43,11 +45,6 @@ Use the gallery's State selector or the standalone preview's State control. Each
 - `closed-sprint`
 - `read-only`
 - `loading`
-- `blocked`
-- `blockers-ready`
-- `blockers-ready-readonly`
-- `blockers-removed`
-- `resumed`
 
 Shared states also apply: initial loading, failure/retry, submitting, invalid input, permission revocation, stale-version conflict, and session expiration whenever relevant. Consult the shared-state matrix; do not create a separate route for every transient state.
 
@@ -66,7 +63,6 @@ Hide actions the user can never perform. When a permitted action is temporarily 
 - `GET /items/{item_id}/attachments`
 - `GET /items/{item_id}/activity`
 
-- `POST /items/{item_id}/resume`
 - `GET /items/{item_id}/cancellation-preview`
 - `POST /items/{item_id}/cancel`
 
@@ -114,13 +110,11 @@ The **Activity** tab is a formally required feature, separate from Comments. It 
 
 ## Dependency behavior update
 
-- Every ready Blocked item-detail visit asks about In progress again. Not now only dismisses the current visit.
 
 - Blocked by supports multiple same-project items and inverse Blocks links.
-- Removing the final Blocked by link moves a Blocked item to Open, including cancellation/deletion cleanup.
-- Cancelling a blocker previews every affected item and resulting automatic Open transitions.
+- Removing the final dependency link leaves the item state unchanged, including cancellation/deletion cleanup.
+- Cancelling a dependency target previews every affected item; their states remain unchanged.
 
-See [block entry](../33-block-item/design.md), [ready prompt](../34-blockers-resolved/design.md), [cancellation confirmation](../35-cancel-blocker/design.md), and the shared [dependency flow](../dependency_flow.md). A nonempty all-Done blocker set asks about In progress; removing the final link moves a Blocked item to Open automatically.
 
 ## Review record
 

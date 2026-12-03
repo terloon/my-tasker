@@ -1,5 +1,9 @@
 # Sprint board
 
+Current revision: Blocked is no longer an item state or board lane. Dependency links are retained without automatic state changes or resume prompts. See [current dependency behavior](../dependency_flow.md). Historical static previews may still show the retired workflow.
+
+Board is the initial Sprint view when no view is specified. An explicit `?view=overview` continues to open Overview, and the existing view controls switch between both views.
+
 Design baseline: v3, November 9, 2026; updated for the user-requested sprint-first planning workflow. **Approved for implementation by the user, November 9, 2026.**
 
 [Open preview](index.html) · [Review in gallery](../index.html#07-sprint-board) · [Shared design guide](../design_guide.md) · [All screens](../README.md)
@@ -64,7 +68,7 @@ Paths are relative to `/api/v1` where applicable. This preview uses fictional in
 
 ## Screen-specific acceptance checklist
 
-- [ ] Column order is Open, In progress, Blocked, Done, Cancelled.
+- [ ] Column order is Open, Open Question, In progress, Done, Cancelled.
 - [ ] Card menu offers the same transitions as dragging.
 - [ ] Closed boards show the recorded timestamps and have no transition/create controls.
 - [ ] Counts include all matching items; each column has independent Load more.
@@ -75,14 +79,15 @@ Paths are relative to `/api/v1` where applicable. This preview uses fictional in
 
 ## Captured visual baseline
 
+[Current implemented board without Blocked](implementation-dark.jpg). Open Question and Cancelled lanes are hidden in this capture using the existing display option.
+
 [Light screenshot](preview-light.jpg) · [Dark screenshot](preview-dark.jpg). The interactive preview also supports all listed states and accent colors.
 
 ## Dependency behavior update
 
-- Column order is Open, In progress, Blocked, Done, Cancelled.
-- Blocked work shows blocker count and Ready to resume when every remaining blocker is Done; no automatic In-progress transition.
+- Column order is Open, Open Question, In progress, Done, Cancelled.
+- Items with dependency links show a dependency count independently of state.
 
-See [block entry](../33-block-item/design.md), [ready prompt](../34-blockers-resolved/design.md), [cancellation confirmation](../35-cancel-blocker/design.md), and the shared [dependency flow](../dependency_flow.md). A nonempty all-Done blocker set asks about In progress; removing the final link moves a Blocked item to Open automatically.
 
 ## Review record
 

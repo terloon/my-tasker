@@ -1,5 +1,8 @@
 # Move item to Blocked
 
+**Retired screen.** The Blocked status and resume workflow have been removed. This document and its preview are historical references. See [current dependency behavior](../dependency_flow.md).
+
+
 Design baseline v2 · November 9, 2026 · **Approved for implementation by the user, November 9, 2026.**
 
 [Open preview](index.html) · [Review in gallery](../index.html#33-block-item) · [Shared guide](../design_guide.md) · [All screens](../README.md)

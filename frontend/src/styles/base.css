@@ -561,9 +561,6 @@ body.embedded .app {
   background: transparent;
   border: 1.5px solid currentColor;
 }
-.state.blocked {
-  color: var(--warning);
-}
 .state.done {
   color: var(--success);
 }
@@ -1606,33 +1603,6 @@ body.embedded .auth-page {
   font-size: 11px;
   white-space: nowrap;
 }
-.ready-label {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 550;
-  color: var(--success);
-  margin-top: 6px;
-}
-.dependency-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 24px;
-  padding: 15px 18px;
-  background: var(--surface);
-  border: 1px solid var(--success);
-  border-radius: 7px;
-}
-.dependency-banner strong {
-  color: var(--success);
-}
-.dependency-banner p {
-  font-size: 13px;
-  margin-top: 5px;
-  color: var(--muted);
-}
 .dependency-row {
   display: flex;
   align-items: center;
@@ -1677,8 +1647,5 @@ body.embedded .auth-page {
   }
   .outcome {
     max-width: 100%;
-  }
-  .dependency-banner .btn {
-    width: 100%;
   }
 }

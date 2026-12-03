@@ -132,6 +132,12 @@ class Service:
             self.admin()
         for project_id, resource, action in envelope["access"]:
             self.access(project_id, resource, action)
+        require(
+            not envelope.get("retired_workflow"),
+            409,
+            "workflow_changed",
+            "The item workflow changed since this request. Reload the item before making a new request.",
+        )
         return envelope["value"]
 
     def access(self, project_id, resource="project", action="view"):

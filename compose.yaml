@@ -7,6 +7,7 @@ services:
     volumes:
       - planner-data:/data
     environment:
+      PLANNER_TOKEN_HOURS: ${PLANNER_TOKEN_HOURS:-8760}
       PLANNER_ALLOWED_HOSTS: localhost,127.0.0.1,app
       PLANNER_ALLOWED_ORIGINS: http://localhost:${PLANNER_PORT:-43200},http://127.0.0.1:${PLANNER_PORT:-43200}
     restart: unless-stopped

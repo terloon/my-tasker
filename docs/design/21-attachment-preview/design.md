@@ -21,6 +21,7 @@ Use the shared application shell, typography, spacing, colors and component rule
 ## Actions
 
 - Preview image or text
+- Previous/Next attachment with on-screen buttons or Left/Right arrow keys
 - Download file
 - Close
 
@@ -52,6 +53,8 @@ Paths are relative to `/api/v1` where applicable. This preview uses fictional in
 
 ## Interaction and responsive behavior
 
+- Navigation follows the full attachment-list order, including files beyond the current list page and formats without a preview. Show the current position and total beside the filename/size. Disable Previous at the first file and Next at the last; do not wrap. Download always targets the currently displayed attachment.
+- Keep the same dialog open during navigation. Left/Right work while the dialog is focused, including its controls, without interfering with editable fields or modified shortcuts. Escape closes the preview. Loading a different file resets the preview scroll position. If the selected attachment is removed, show an unavailable message and allow navigation to another file.
 - Desktop: shared 208px sidebar, 58px header, 30px content padding; primary action follows the page title or appears in the dialog footer.
 - Tablet: stack supporting content before reducing readable text size. Keep wide tables/board columns in their own scroll containers.
 - Mobile: use the 390px review preset and support 320px minimum; sidebar becomes a menu, properties stack, dialogs fit the viewport and actions wrap without clipping.
@@ -72,6 +75,8 @@ Paths are relative to `/api/v1` where applicable. This preview uses fictional in
 - [ ] Record requested revisions here and in the shared guide when they affect other screens.
 
 ## Captured visual baseline
+
+[Current implemented preview with attachment navigation](implementation-dark.jpg).
 
 [Light screenshot](preview-light.jpg) · [Dark screenshot](preview-dark.jpg). The interactive preview also supports all listed states and accent colors.
 

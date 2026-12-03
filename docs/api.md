@@ -4,7 +4,7 @@ Base: `http://127.0.0.1:8080/api/v1`. The complete generated contract is [openap
 
 ## Authentication
 
-Browser login uses an HttpOnly, SameSite cookie. Fetch `/setup` first to receive the `lp_csrf` cookie. Browser mutation requests supply its value in `X-CSRF-Token`; login/setup are included. Allowed origins and hosts are explicit configuration. API/MCP clients exchange `{username,password}` at `POST /auth/token` and send `Authorization: Bearer <access_token>` on subsequent requests. API tokens default to 24 hours and browser sessions to 12 hours.
+Browser login uses an HttpOnly, SameSite cookie. Fetch `/setup` first to receive the `lp_csrf` cookie. Browser mutation requests supply its value in `X-CSRF-Token`; login/setup are included. Allowed origins and hosts are explicit configuration. API/MCP clients exchange `{username,password}` at `POST /auth/token` and send `Authorization: Bearer <access_token>` on subsequent requests. API tokens default to 365 days (8760 hours), configurable through `PLANNER_TOKEN_HOURS` in `.env`; browser sessions remain 12 hours. The lifetime applies when issuing a token and does not extend existing tokens. The token response includes its absolute `expires_at` timestamp.
 
 Credentials are never returned by ordinary user reads. Agent creation/rotation returns a generated UUID password once. Disabling a user or changing/rotating a password revokes that user's outstanding sessions/tokens.
 
@@ -18,14 +18,16 @@ Collections have `{items,total,offset,limit}` with a default page size of 50 and
 
 Errors have `{code,message,details,request_id}`. Denied invisible IDs return 404; insufficient action rights on a visible resource return 403. Busy writes return 503 with Retry-After. File limits return 413.
 
-## Dependency commands
+## States and dependency links
 
-- Item create/PATCH can add `blocked_by_item_ids`. Entering Blocked requires at least one valid blocker. Parent/child/related links do not satisfy this rule. Dependency links are directed, allow multiple targets, stay within a project and may cross sprints. Cancelled targets and cycles are rejected.
-- Item/card reads expose `blocker_summary`, including `ready_to_resume` and `blocker_revision`.
-- `POST /items/{id}/resume` takes `{expected_version,blocker_revision}` and rechecks a nonempty all-Done blocker set before changing Blocked to In progress.
-- `GET /items/{id}/cancellation-preview` returns the complete impact and its revision. `POST /items/{id}/cancel` takes `{expected_version,impact_revision,confirm_blocker_removal}`. Acknowledgment is required when there are dependents. Generic PATCH cannot bypass cancellation's impact command.
-- Removing the final blocker link atomically returns a Blocked dependent to Open. It never automatically returns to In progress. Dependent Done/Cancelled items stay in their states.
-- Deletion preview/delete use the same expected-impact protection. Item/link deletion returns 200 with automatic state changes; ordinary deletes return 204.
+Item states are Open, Open Question, In progress, Done, and Cancelled. Blocked is no longer accepted by create/update/query APIs or exposed as a board column. The resume endpoint and MCP tool, readiness query, and resume prompts have been removed.
+
+- Item create/PATCH can add `blocked_by_item_ids` independently of state. Dependency links are directed, allow multiple targets, stay within a project and may cross sprints. Cancelled targets and cycles are rejected. Parent/child/related links are unchanged.
+- Item/card reads expose `blocker_summary` with `total`, `done`, and `remaining`. Dependency counts are informational; they never automatically change item state.
+- `GET /items/{id}/cancellation-preview` returns the complete impact and its revision. `POST /items/{id}/cancel` takes `{expected_version,impact_revision,confirm_blocker_removal}`. Acknowledgment is required when there are dependents. Generic PATCH cannot bypass this command.
+- Cancellation/deletion removes affected dependency links with their existing confirmations and history. Dependent items keep their state, including when the last dependency is removed. Legacy `automatic_state_changes` response arrays are empty.
+- Migration `0008` converts existing Blocked items to Open, increments their versions and records a system history entry for each conversion. Other item fields, dependency links, comments, attachments and prior history are preserved. Saved filter state sets use the same mapping to Open, with duplicates removed; obsolete readiness criteria are removed.
+- Idempotency keys are retained. Replaying an older cached result containing a Blocked item returns `409 workflow_changed`; reload the item before making a new request. This avoids both duplicate mutations and retired states in replayed responses.
 
 ## Files and history
 

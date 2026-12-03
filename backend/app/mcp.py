@@ -28,7 +28,7 @@ def create_mcp(engine, settings):
     hosts = settings.allowed_hosts.split(",")
     server = FastMCP(
         "Local Planner",
-        instructions="Local planning tools. Read current versions before writes. Blocked needs Blocked by links. Preview cancellation/deletion impact before confirming. Never infer automatic resume from a ready indicator.",
+        instructions="Local planning tools. Read current versions before writes. Preview cancellation/deletion impact before confirming.",
         stateless_http=True,
         json_response=True,
         transport_security=TransportSecuritySettings(
@@ -347,14 +347,6 @@ def create_mcp(engine, settings):
             a.data.confirm_blocker_removal,
         ),
         True,
-        True,
-    )
-    register(
-        "resume_item",
-        {"item_id": ID, "data": (s.ResumeCommand, ...)},
-        lambda service, a: service.resume_item(
-            a.item_id, a.data.expected_version, a.data.blocker_revision
-        ),
         True,
     )
     register("list_item_links", {"item_id": ID}, lambda service, a: service.item_links(a.item_id))

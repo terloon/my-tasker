@@ -1,5 +1,7 @@
 # Link items
 
+Current revision: Blocked is no longer an item state or board lane. Dependency links are retained without automatic state changes or resume prompts. See [current dependency behavior](../dependency_flow.md). Historical static previews may still show the retired workflow.
+
 Design baseline: v2, November 9, 2026. **Approved for implementation by the user, November 9, 2026.**
 
 [Open preview](index.html) · [Review in gallery](../index.html#19-item-link) · [Shared design guide](../design_guide.md) · [All screens](../README.md)
@@ -81,7 +83,6 @@ Paths are relative to `/api/v1` where applicable. This preview uses fictional in
 - Multiple Blocked by targets are allowed; Cancelled items, self-links, duplicate edges and dependency cycles are rejected.
 - Removing the last blocker changes a Blocked item to Open; adding links alone does not silently change state.
 
-See [block entry](../33-block-item/design.md), [ready prompt](../34-blockers-resolved/design.md), [cancellation confirmation](../35-cancel-blocker/design.md), and the shared [dependency flow](../dependency_flow.md). A nonempty all-Done blocker set asks about In progress; removing the final link moves a Blocked item to Open automatically.
 
 ## Review record
 

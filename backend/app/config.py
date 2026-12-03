@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         "http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173"
     )
     session_hours: int = 12
-    token_hours: int = 24
+    token_hours: int = 365 * 24
     max_file_bytes: int = 25 * 1024 * 1024
     text_preview_bytes: int = 1024 * 1024
     secure_cookies: bool = False

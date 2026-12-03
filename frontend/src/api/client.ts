@@ -63,7 +63,6 @@ export type Impact = {
     link_id: string;
     item: Item;
     remaining_blockers: number;
-    will_move_to_open: boolean;
   }[];
 };
 export type Event = {
@@ -210,7 +209,6 @@ export const states = [
   "open",
   "open_question",
   "in_progress",
-  "blocked",
   "done",
   "cancelled",
 ] as const;

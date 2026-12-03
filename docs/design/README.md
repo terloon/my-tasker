@@ -48,8 +48,8 @@ If your browser restricts local embedded previews, serve this directory on loopb
 | 30 | [Connection or service error](30-service-unavailable/design.md) | Page state | `Any data-dependent page` | [Preview](30-service-unavailable/index.html) |
 | 31 | [Session expired](31-session-expired/design.md) | Dialog / auth transition | `Any authenticated route -> /login` | [Preview](31-session-expired/index.html) |
 | 32 | [Unsaved changes](32-unsaved-changes/design.md) | Dialog | `Editor navigation guard` | [Preview](32-unsaved-changes/index.html) |
-| 33 | [Move item to Blocked](33-block-item/design.md) | Dialog | `Any item state transition to Blocked` | [Preview](33-block-item/index.html) |
-| 34 | [All blockers are Done](34-blockers-resolved/design.md) | Dialog | `Every ready Blocked item detail visit` | [Preview](34-blockers-resolved/index.html) |
+| 33 | [Retired: Move item to Blocked](33-block-item/design.md) | Dialog | `Any item state transition to Blocked` | [Preview](33-block-item/index.html) |
+| 34 | [Retired: All blockers are Done](34-blockers-resolved/design.md) | Dialog | `Every ready Blocked item detail visit` | [Preview](34-blockers-resolved/index.html) |
 | 35 | [Cancel item and remove blocker links](35-cancel-blocker/design.md) | Dialog | `Cancelling an item that blocks other items` | [Preview](35-cancel-blocker/index.html) |
 
 ## Supporting interactions contained within screens

@@ -1,5 +1,7 @@
 # Cancel item and remove blocker links
 
+Current revision: Blocked is no longer an item state or board lane. Dependency links are retained without automatic state changes or resume prompts. See [current dependency behavior](../dependency_flow.md). Historical static previews may still show the retired workflow.
+
 Design baseline v2 · November 9, 2026 · **Approved for implementation by the user, November 9, 2026.**
 
 [Open preview](index.html) · [Review in gallery](../index.html#35-cancel-blocker) · [Shared guide](../design_guide.md) · [All screens](../README.md)

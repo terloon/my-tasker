@@ -20,13 +20,13 @@ describe("item queries and ordering", () => {
   it("preserves repeated filters and explicit unassigned selection in shareable URLs", () => {
     const params = new URLSearchParams(
       query({
-        state: ["open", "blocked"],
+        state: ["open", "open_question"],
         unassigned: true,
         backlog: false,
         offset: 0,
       }),
     );
-    expect(params.getAll("state")).toEqual(["open", "blocked"]);
+    expect(params.getAll("state")).toEqual(["open", "open_question"]);
     expect(params.get("unassigned")).toBe("true");
     expect(params.has("backlog")).toBe(false);
     expect(params.get("offset")).toBe("0");

@@ -46,7 +46,7 @@ import {
   MoveDialog,
   ProjectEditor,
   SprintEditor,
-  StateDialog,
+  CancelItemDialog,
 } from "./dialogs";
 
 export function Home() {
@@ -56,7 +56,6 @@ export function Home() {
       counts?: Record<string, number>;
     })[];
     assigned: Page<Item>;
-    ready: Page<Item>;
   }>(["home"], "/home");
   const { user } = useWorkspace();
   const [create, setCreate] = useState(false);
@@ -139,15 +138,6 @@ export function Home() {
             </div>
             <ItemTable items={q.data.assigned.items} />
           </section>
-          {q.data.ready.total > 0 && (
-            <section className="section">
-              <div className="section-head">
-                <h2>Ready to resume</h2>
-                <Link to="/items?ready_to_resume=true">View all →</Link>
-              </div>
-              <ItemTable items={q.data.ready.items} />
-            </section>
-          )}
         </>
       )}
       {create && <ProjectEditor onClose={() => setCreate(false)} />}
@@ -624,7 +614,6 @@ export function ItemList() {
               ["unassigned", "Include Unassigned"],
               ["exclude_backlog", "Exclude Backlog"],
               ["exclude_unassigned", "Exclude Unassigned"],
-              ["ready_to_resume", "Ready to resume only"],
             ].map(([key, name]) => (
               <label className="check" key={key}>
                 <input
@@ -796,7 +785,6 @@ const itemBooleanKeys = [
   "unassigned",
   "exclude_backlog",
   "exclude_unassigned",
-  "ready_to_resume",
 ];
 
 function SetFilter({
@@ -935,7 +923,7 @@ export function SprintBoard() {
   const { id, sprintId } = useParams();
   const { project, user } = useWorkspace();
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "board" ? "board" : "overview";
+  const view = params.get("view") === "overview" ? "overview" : "board";
   const optionalLanesPreference = `planner-hide-cancelled-lane:${user.id}`;
   const [showOptionalLanes, setShowOptionalLanes] = useState(
     () => localStorage.getItem(optionalLanesPreference) !== "1",
@@ -962,10 +950,7 @@ export function SprintBoard() {
     ["sprints", id],
     `/projects/${id}/sprints?limit=200`,
   );
-  const [transition, setTransition] = useState<{
-    item: Item;
-    target: string;
-  } | null>(null);
+  const [transition, setTransition] = useState<Item | null>(null);
   const [moving, setMoving] = useState<Item | null>(null);
   const [close, setClose] = useState(false);
   const [create, setCreate] = useState(false);
@@ -977,8 +962,8 @@ export function SprintBoard() {
       setMoving(i);
       return;
     }
-    if (state === "blocked" || state === "cancelled") {
-      setTransition({ item: i, target: state });
+    if (state === "cancelled") {
+      setTransition(i);
       return;
     }
     await w.execute(() =>
@@ -1241,7 +1226,10 @@ export function SprintBoard() {
         />
       )}
       {transition && (
-        <StateDialog {...transition} onClose={() => setTransition(null)} />
+        <CancelItemDialog
+          item={transition}
+          onClose={() => setTransition(null)}
+        />
       )}{" "}
       {moving && (
         <MoveDialog items={[moving]} onClose={() => setMoving(null)} />

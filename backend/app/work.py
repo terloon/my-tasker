@@ -29,12 +29,6 @@ class WorkService(Service):
             "total": len(blockers),
             "done": done,
             "remaining": len(blockers) - done,
-            "ready_to_resume": item["state"] == "blocked"
-            and bool(blockers)
-            and done == len(blockers),
-            "blocker_revision": fingerprint(
-                [(e["id"], e["version"], b["id"], b["version"], b["state"]) for e, b in blockers]
-            ),
         }
 
     def item_out(self, item):
@@ -162,12 +156,6 @@ class WorkService(Service):
         for blocker_id in dict.fromkeys(blocker_ids):
             self.add_link(item["id"], "blocked_by", blocker_id, None, None, internal=True)
         item = self.row(m.items, item["id"])
-        require(
-            item["state"] != "blocked" or self.blockers(item["id"]),
-            409,
-            "blocker_required",
-            "Choose at least one Blocked by item before entering Blocked.",
-        )
         return self.item_out(item)
 
     def next_rank(self, project_id, sprint_id):
@@ -219,12 +207,6 @@ class WorkService(Service):
         for blocker_id in dict.fromkeys(blocker_ids):
             self.add_link(item_id, "blocked_by", blocker_id, None, None, internal=True)
         item = self.row(m.items, item_id)
-        require(
-            item["state"] != "blocked" or self.blockers(item_id),
-            409,
-            "blocker_required",
-            "Choose at least one Blocked by item before entering Blocked.",
-        )
         return self.item_out(item)
 
     def query_items(self, query=None, *, hierarchy=False):
@@ -325,8 +307,6 @@ class WorkService(Service):
                 )
             }
             rows = [r for r in rows if r["id"] in ids]
-        if q.get("ready_to_resume"):
-            rows = [r for r in rows if self.blocker_summary(r)["ready_to_resume"]]
         sort = q.get("sort", "updated_at")
         require(
             sort in ("key", "title", "priority", "state", "created_at", "updated_at", "rank"),
@@ -553,23 +533,6 @@ class WorkService(Service):
                     "endpoints": endpoints,
                 },
             )
-        source = self.row(m.items, edge["source_id"])
-        if (
-            edge["kind"] == "blocked_by"
-            and source["state"] == "blocked"
-            and not self.blockers(source["id"])
-        ):
-            self.touch(m.items, source, {"state": "open"})
-            self.record(
-                source["project_id"],
-                source["id"],
-                "state_changed_automatically",
-                source["id"],
-                {"state": {"from": "blocked", "to": "open"}},
-                system=True,
-                cause=reason,
-            )
-            return {"item_id": source["id"], "from": "blocked", "to": "open"}
 
     def unlink(self, item_id, link_id, expected, item_expected):
         item = self.item(item_id, "update")
@@ -582,10 +545,10 @@ class WorkService(Service):
         )
         check_version(edge, expected)
         check_version(item, item_expected)
-        effect = self.remove_edge(
+        self.remove_edge(
             edge, "blocker_removed" if edge["kind"] == "blocked_by" else "link_removed"
         )
-        return {"removed_link_id": link_id, "automatic_state_changes": [effect] if effect else []}
+        return {"removed_link_id": link_id, "automatic_state_changes": []}
 
     def impact(self, item_id, deleting=False):
         item = self.item(item_id)
@@ -605,7 +568,6 @@ class WorkService(Service):
                     "link_version": edge["version"],
                     "item": self.item_out(dependent),
                     "remaining_blockers": len(remaining),
-                    "will_move_to_open": dependent["state"] == "blocked" and not remaining,
                 }
             )
         return {
@@ -652,14 +614,11 @@ class WorkService(Service):
             item_id,
             {"state": {"from": item["state"], "to": "cancelled"}},
         )
-        effects = []
         for affected in impact["affected_items"]:
-            effect = self.remove_edge(self.row(m.links, affected["link_id"]), "blocker_cancelled")
-            if effect:
-                effects.append(effect)
+            self.remove_edge(self.row(m.links, affected["link_id"]), "blocker_cancelled")
         return {
             "item": self.item_out(self.row(m.items, item_id)),
-            "automatic_state_changes": effects,
+            "automatic_state_changes": [],
             "removed_blocker_links": [a["link_id"] for a in impact["affected_items"]],
         }
 
@@ -670,27 +629,6 @@ class WorkService(Service):
             "sprint_closed",
             "Move the item out of its closed sprint first.",
         )
-
-    def resume_item(self, item_id, expected, blocker_revision):
-        item = self.item(item_id, "update")
-        check_version(item, expected)
-        summary = self.blocker_summary(item)
-        require(
-            summary["ready_to_resume"] and summary["blocker_revision"] == blocker_revision,
-            409,
-            "readiness_changed",
-            "The blockers changed. Review them before resuming.",
-        )
-        self.ensure_not_closed(item)
-        item = self.touch(m.items, item, {"state": "in_progress"})
-        self.record(
-            item["project_id"],
-            item_id,
-            "item_resumed",
-            item_id,
-            {"state": {"from": "blocked", "to": "in_progress"}},
-        )
-        return self.item_out(item)
 
     def delete_item(self, item_id, expected, impact_revision):
         item = self.item(item_id, "delete")
@@ -711,16 +649,10 @@ class WorkService(Service):
         )
         if edges:
             self.access(item["project_id"], "item", "update")
-        effects = []
-        # A deleted Blocked item itself must not generate a spurious reopening event.
-        if item["state"] == "blocked":
-            self.c.execute(update(m.items).where(m.items.c.id == item_id).values(state="open"))
         for edge in edges:
-            effect = self.remove_edge(
+            self.remove_edge(
                 edge, "blocker_deleted" if edge["kind"] == "blocked_by" else "item_deleted"
             )
-            if effect:
-                effects.append(effect)
         for attachment in self.rows(m.attachments, m.attachments.c.item_id == item_id):
             self.schedule_file_delete(attachment)
         for comment in self.rows(m.comments, m.comments.c.item_id == item_id):
@@ -743,7 +675,7 @@ class WorkService(Service):
         return {
             "deleted_item_id": item_id,
             "removed_blocker_links": [a["link_id"] for a in impact["affected_items"]],
-            "automatic_state_changes": effects,
+            "automatic_state_changes": [],
         }
 
     def bulk_move(self, project_id, versions, destination):

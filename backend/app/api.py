@@ -630,7 +630,6 @@ def board(
     limit: int = 50,
     open_offset: int = 0,
     in_progress_offset: int = 0,
-    blocked_offset: int = 0,
     done_offset: int = 0,
     cancelled_offset: int = 0,
     open_question_offset: int = 0,
@@ -642,7 +641,6 @@ def board(
                 open_offset,
                 open_question_offset,
                 in_progress_offset,
-                blocked_offset,
                 done_offset,
                 cancelled_offset,
             ),
@@ -778,16 +776,6 @@ def cancel_item(request: Request, item_id: str, body: s.CancelCommand):
         lambda service: service.cancel_item(
             item_id, body.expected_version, body.impact_revision, body.confirm_blocker_removal
         ),
-        True,
-        body.model_dump(),
-    )
-
-
-@router.post("/items/{item_id}/resume", response_model=s.ItemOut, tags=["Dependencies"])
-def resume_item(request: Request, item_id: str, body: s.ResumeCommand):
-    return run(
-        request,
-        lambda service: service.resume_item(item_id, body.expected_version, body.blocker_revision),
         True,
         body.model_dump(),
     )

@@ -45,8 +45,7 @@ import {
   CandidatePicker,
   ImpactList,
   MoveDialog,
-  ResumeDialog,
-  StateDialog,
+  CancelItemDialog,
 } from "./dialogs";
 
 export default function ItemDetail() {
@@ -68,10 +67,8 @@ function Detail({ itemId }: { itemId: string }) {
   const [move, setMove] = useState<{ reopen?: string } | null>(null);
   const [addLink, setAddLink] = useState(false);
   const [labelManager, setLabelManager] = useState(false);
-  const [resume, setResume] = useState(false);
   const [deleting, setDeleting] = useState<Impact | null>(null);
   const [unlink, setUnlink] = useState<LinkEdge | null>(null);
-  const seenReady = useRef(new Set<string>());
   const navigation = useBlocker(
     ({ currentLocation, nextLocation }) =>
       editing && currentLocation.pathname !== nextLocation.pathname,
@@ -97,23 +94,6 @@ function Detail({ itemId }: { itemId: string }) {
     !!item,
   );
   useEffect(() => {
-    if (
-      item?.state === "blocked" &&
-      item.blocker_summary.ready_to_resume &&
-      can(item, "item", "update") &&
-      !seenReady.current.has(item.blocker_summary.blocker_revision)
-    ) {
-      seenReady.current.add(item.blocker_summary.blocker_revision);
-      setResume(true);
-    }
-    if (item && !item.blocker_summary.ready_to_resume) setResume(false);
-  }, [
-    item?.id,
-    item?.state,
-    item?.blocker_summary.blocker_revision,
-    item?.blocker_summary.ready_to_resume,
-  ]);
-  useEffect(() => {
     if (!editing) return;
     const handler = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -136,7 +116,7 @@ function Detail({ itemId }: { itemId: string }) {
       setMove({ reopen: state });
       return;
     }
-    if (state === "blocked" || state === "cancelled") {
+    if (state === "cancelled") {
       setTransition(state);
       return;
     }
@@ -212,26 +192,6 @@ function Detail({ itemId }: { itemId: string }) {
           {w.message}
         </div>
       )}{" "}
-      {i.state === "blocked" && i.blocker_summary.ready_to_resume && (
-        <div className="dependency-banner">
-          <div>
-            <strong>All blockers are Done</strong>
-            <p>
-              {can(i, "item", "update")
-                ? "This item is still Blocked. Move it to In progress when ready."
-                : "You do not have permission to change its state."}
-            </p>
-          </div>
-          {can(i, "item", "update") && (
-            <Button
-              className="btn primary small"
-              onClick={() => setResume(true)}
-            >
-              Move to In progress
-            </Button>
-          )}
-        </div>
-      )}
       {i.sprint_state === "closed" && (
         <div className="callout">
           This item is in a closed sprint. Move it out before changing its
@@ -540,11 +500,7 @@ function Detail({ itemId }: { itemId: string }) {
         </Modal>
       )}
       {transition && (
-        <StateDialog
-          item={i}
-          target={transition}
-          onClose={() => setTransition(null)}
-        />
+        <CancelItemDialog item={i} onClose={() => setTransition(null)} />
       )}{" "}
       {move && (
         <MoveDialog
@@ -553,7 +509,6 @@ function Detail({ itemId }: { itemId: string }) {
           onClose={() => setMove(null)}
         />
       )}{" "}
-      {resume && <ResumeDialog item={i} onClose={() => setResume(false)} />}{" "}
       {addLink && <LinkDialog item={i} onClose={() => setAddLink(false)} />}{" "}
       {labelManager && (
         <LabelManager item={i} onClose={() => setLabelManager(false)} />
@@ -573,27 +528,19 @@ function Detail({ itemId }: { itemId: string }) {
                 onClick={() =>
                   w
                     .execute(() =>
-                      api<{ automatic_state_changes: unknown[] }>(
+                      api(
                         `/items/${i.id}/links/${unlink.id}?item_version=${i.version}`,
                         { method: "DELETE", version: unlink.version },
                       ),
                     )
-                    .then((result) => {
+                    .then(() => {
                       setUnlink(null);
-                      w.setMessage(
-                        result.automatic_state_changes.length
-                          ? "All blockers removed — moved to Open."
-                          : "Link removed.",
-                      );
+                      w.setMessage("Link removed.");
                     })
                     .catch(() => {})
                 }
               >
-                {unlink.relationship === "blocked_by" &&
-                i.state === "blocked" &&
-                i.blocker_summary.total === 1
-                  ? "Remove blocker and move to Open"
-                  : "Remove link"}
+                Remove link
               </Button>
             </>
           }
@@ -602,14 +549,6 @@ function Detail({ itemId }: { itemId: string }) {
             Remove {unlink.item.key} as{" "}
             {label(unlink.relationship).toLowerCase()}?
           </p>
-          {unlink.relationship === "blocked_by" &&
-            i.state === "blocked" &&
-            i.blocker_summary.total === 1 && (
-              <div className="callout">
-                This is the last blocker. This item will move to Open
-                automatically.
-              </div>
-            )}
         </Modal>
       )}
       {deleting && (
@@ -987,18 +926,44 @@ function Files({ item }: { item: Item }) {
       {q.error && <ErrorBox error={q.error} />}{" "}
       {q.data && <Pagination data={q.data} onChange={setOffset} />}{" "}
       {preview && (
-        <FilePreview attachment={preview} onClose={() => setPreview(null)} />
+        <FilePreview
+          itemId={item.id}
+          attachment={preview}
+          onNavigate={setPreview}
+          onClose={() => setPreview(null)}
+        />
       )}
     </section>
   );
 }
 function FilePreview({
+  itemId,
   attachment: a,
+  onNavigate,
   onClose,
 }: {
+  itemId: string;
   attachment: Attachment;
+  onNavigate: (attachment: Attachment) => void;
   onClose: () => void;
 }) {
+  const attachments = useCollection<Attachment>(
+    ["preview-attachments", itemId],
+    `/items/${itemId}/attachments`,
+  );
+  const files = attachments.data?.items ?? [];
+  const index = files.findIndex((file) => file.id === a.id);
+  const previous = index > 0 ? files[index - 1] : undefined;
+  const next = files[index + 1];
+  const content = useRef<HTMLDivElement>(null);
+  function navigate(file?: Attachment) {
+    if (!file || attachments.error) return;
+    content.current?.focus({ preventScroll: true });
+    onNavigate(file);
+  }
+  useEffect(() => {
+    content.current?.parentElement?.scrollTo({ top: 0, left: 0 });
+  }, [a.id]);
   const q = useData<{ text: string; truncated: boolean; size: number }>(
     ["file-preview", a.id],
     `/attachments/${a.id}/preview`,
@@ -1007,11 +972,50 @@ function FilePreview({
   return (
     <Modal
       title={a.filename}
-      subtitle={`${Math.ceil(a.size / 1024)} KB`}
+      subtitle={`${Math.ceil(a.size / 1024)} KB${index >= 0 ? ` · ${index + 1} of ${files.length}` : ""}`}
       onClose={onClose}
+      onKeyDown={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          !["ArrowLeft", "ArrowRight"].includes(event.key) ||
+          (event.target instanceof HTMLElement &&
+            event.target.closest(
+              'input, textarea, select, [role="textbox"], [contenteditable]:not([contenteditable="false"])',
+            ))
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        navigate(event.key === "ArrowLeft" ? previous : next);
+      }}
       wide
       footer={
         <>
+          <div
+            className="row attachment-preview-navigation"
+            aria-label="Attachment navigation"
+          >
+            <Button
+              className="btn"
+              aria-label="Previous attachment"
+              disabled={!previous || !!attachments.error}
+              onClick={() => navigate(previous)}
+            >
+              ← Previous
+            </Button>
+            <Button
+              className="btn"
+              aria-label="Next attachment"
+              disabled={!next || !!attachments.error}
+              onClick={() => navigate(next)}
+            >
+              Next →
+            </Button>
+          </div>
           <a
             className="btn"
             href={`/api/v1/attachments/${a.id}/content`}
@@ -1025,36 +1029,53 @@ function FilePreview({
         </>
       }
     >
-      {a.preview_kind === "image" ? (
-        <img
-          className="actual-image"
-          src={`/api/v1/attachments/${a.id}/preview`}
-          alt={a.filename}
-        />
-      ) : a.preview_kind === "text" ? (
-        q.isPending ? (
-          <Loading />
-        ) : q.error ? (
-          <ErrorBox error={q.error} />
+      <div
+        ref={content}
+        tabIndex={-1}
+        className="attachment-preview-content"
+        aria-label="Attachment preview"
+      >
+        {attachments.error ? (
+          <ErrorBox
+            error={attachments.error}
+            retry={() => attachments.refetch()}
+          />
+        ) : !attachments.isPending && index < 0 ? (
+          <Empty title="Attachment is no longer available">
+            Choose another attachment or close the preview.
+          </Empty>
+        ) : a.preview_kind === "image" ? (
+          <img
+            key={a.id}
+            className="actual-image"
+            src={`/api/v1/attachments/${a.id}/preview`}
+            alt={a.filename}
+          />
+        ) : a.preview_kind === "text" ? (
+          q.isPending ? (
+            <Loading />
+          ) : q.error ? (
+            <ErrorBox error={q.error} />
+          ) : (
+            <>
+              {/\.(md|markdown)$/i.test(a.filename) ? (
+                <Markdown>{q.data?.text ?? ""}</Markdown>
+              ) : (
+                <pre className="text-preview">{q.data?.text}</pre>
+              )}
+              {q.data?.truncated && (
+                <p className="small muted">
+                  Preview truncated. Download the complete file.
+                </p>
+              )}
+            </>
+          )
         ) : (
-          <>
-            {/\.(md|markdown)$/i.test(a.filename) ? (
-              <Markdown>{q.data?.text ?? ""}</Markdown>
-            ) : (
-              <pre className="text-preview">{q.data?.text}</pre>
-            )}
-            {q.data?.truncated && (
-              <p className="small muted">
-                Preview truncated. Download the complete file.
-              </p>
-            )}
-          </>
-        )
-      ) : (
-        <Empty title="Preview is not available">
-          Download this file to view it.
-        </Empty>
-      )}
+          <Empty title="Preview is not available">
+            Download this file to view it.
+          </Empty>
+        )}
+      </div>
     </Modal>
   );
 }

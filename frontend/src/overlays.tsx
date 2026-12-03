@@ -2,7 +2,12 @@ import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import { useId, useState, type ReactNode } from "react";
+import {
+  useId,
+  useState,
+  type KeyboardEventHandler,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router-dom";
 import { Button, type MenuAction } from "./controls";
 
@@ -17,6 +22,7 @@ export default function Modal({
   drawer = false,
   dismissible = true,
   hideBackdrop = false,
+  onKeyDown,
 }: {
   title: string;
   subtitle?: string;
@@ -28,6 +34,7 @@ export default function Modal({
   drawer?: boolean;
   dismissible?: boolean;
   hideBackdrop?: boolean;
+  onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
 }) {
   const id = useId();
   const [guard, setGuard] = useState(false);
@@ -40,6 +47,7 @@ export default function Modal({
     <>
       <Dialog
         open
+        onKeyDown={onKeyDown}
         maxWidth={false}
         hideBackdrop={hideBackdrop}
         aria-labelledby={id}

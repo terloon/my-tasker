@@ -1,5 +1,7 @@
 # Item list and query
 
+Current revision: Blocked is no longer an item state or board lane. Dependency links are retained without automatic state changes or resume prompts. See [current dependency behavior](../dependency_flow.md). Historical static previews may still show the retired workflow.
+
 Design baseline: v2, November 9, 2026. **Approved for implementation by the user, November 9, 2026.**
 
 [Open preview](index.html) · [Review in gallery](../index.html#06-item-list) · [Shared design guide](../design_guide.md) · [All screens](../README.md)
@@ -83,9 +85,8 @@ Paths are relative to `/api/v1` where applicable. This preview uses fictional in
 
 ## Dependency behavior update
 
-- Blocked work shows blocker count and Ready to resume when every remaining blocker is Done; no automatic In-progress transition.
+- Items with dependency links show a dependency count independently of state.
 
-See [block entry](../33-block-item/design.md), [ready prompt](../34-blockers-resolved/design.md), [cancellation confirmation](../35-cancel-blocker/design.md), and the shared [dependency flow](../dependency_flow.md). A nonempty all-Done blocker set asks about In progress; removing the final link moves a Blocked item to Open automatically.
 
 ## Review record
 

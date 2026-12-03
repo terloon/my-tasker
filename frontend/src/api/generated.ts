@@ -720,23 +720,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/items/{item_id}/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resume Item */
-        post: operations["resume_item_api_v1_items__item_id__resume_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/items/{item_id}/activity": {
         parameters: {
             query?: never;
@@ -942,10 +925,6 @@ export interface components {
             done: number;
             /** Remaining */
             remaining: number;
-            /** Ready To Resume */
-            ready_to_resume: boolean;
-            /** Blocker Revision */
-            blocker_revision: string;
         } & {
             [key: string]: unknown;
         };
@@ -1060,7 +1039,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled";
+            state: "open" | "open_question" | "in_progress" | "done" | "cancelled";
             /**
              * Priority
              * @enum {string}
@@ -1137,7 +1116,7 @@ export interface components {
              * @default open
              * @enum {string}
              */
-            state: "open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled";
+            state: "open" | "open_question" | "in_progress" | "done" | "cancelled";
             /**
              * Priority
              * @default none
@@ -1185,7 +1164,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled";
+            state: "open" | "open_question" | "in_progress" | "done" | "cancelled";
             /**
              * Priority
              * @enum {string}
@@ -1244,7 +1223,7 @@ export interface components {
             /** Description */
             description?: string | null;
             /** State */
-            state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled") | null;
+            state?: ("open" | "open_question" | "in_progress" | "done" | "cancelled") | null;
             /** Priority */
             priority?: ("none" | "low" | "medium" | "high" | "urgent") | null;
             /** Assignee Id */
@@ -1265,7 +1244,7 @@ export interface components {
             /** Type */
             type?: ("story" | "task" | "bug")[];
             /** State */
-            state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+            state?: ("open" | "open_question" | "in_progress" | "done" | "cancelled")[];
             /** Assignee Id */
             assignee_id?: string[];
             /** Label Id */
@@ -1279,7 +1258,7 @@ export interface components {
             /** Exclude Type */
             exclude_type?: ("story" | "task" | "bug")[];
             /** Exclude State */
-            exclude_state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+            exclude_state?: ("open" | "open_question" | "in_progress" | "done" | "cancelled")[];
             /** Exclude Assignee Id */
             exclude_assignee_id?: string[];
             /** Exclude Label Id */
@@ -1314,11 +1293,6 @@ export interface components {
             blocked_by_item_id?: string | null;
             /** Blocks Item Id */
             blocks_item_id?: string | null;
-            /**
-             * Ready To Resume
-             * @default false
-             */
-            ready_to_resume: boolean;
             /**
              * Sort
              * @default updated_at
@@ -1458,13 +1432,6 @@ export interface components {
             name?: string | null;
             /** Description */
             description?: string | null;
-        };
-        /** ResumeCommand */
-        ResumeCommand: {
-            /** Expected Version */
-            expected_version: number;
-            /** Blocker Revision */
-            blocker_revision: string;
         };
         /** SavedItemFilterCreate */
         SavedItemFilterCreate: {
@@ -2934,7 +2901,6 @@ export interface operations {
                 limit?: number;
                 open_offset?: number;
                 in_progress_offset?: number;
-                blocked_offset?: number;
                 done_offset?: number;
                 cancelled_offset?: number;
                 open_question_offset?: number;
@@ -3005,14 +2971,14 @@ export interface operations {
                 project_id?: string[];
                 sprint_id?: string[];
                 type?: ("story" | "task" | "bug")[];
-                state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+                state?: ("open" | "open_question" | "in_progress" | "done" | "cancelled")[];
                 assignee_id?: string[];
                 label_id?: string[];
                 priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
                 exclude_project_id?: string[];
                 exclude_sprint_id?: string[];
                 exclude_type?: ("story" | "task" | "bug")[];
-                exclude_state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+                exclude_state?: ("open" | "open_question" | "in_progress" | "done" | "cancelled")[];
                 exclude_assignee_id?: string[];
                 exclude_label_id?: string[];
                 exclude_priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
@@ -3024,7 +2990,6 @@ export interface operations {
                 updated_since?: string | null;
                 blocked_by_item_id?: string | null;
                 blocks_item_id?: string | null;
-                ready_to_resume?: boolean;
                 sort?: "key" | "title" | "priority" | "state" | "created_at" | "updated_at" | "rank";
                 direction?: "asc" | "desc";
                 offset?: number;
@@ -3062,14 +3027,14 @@ export interface operations {
                 project_id?: string[];
                 sprint_id?: string[];
                 type?: ("story" | "task" | "bug")[];
-                state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+                state?: ("open" | "open_question" | "in_progress" | "done" | "cancelled")[];
                 assignee_id?: string[];
                 label_id?: string[];
                 priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
                 exclude_project_id?: string[];
                 exclude_sprint_id?: string[];
                 exclude_type?: ("story" | "task" | "bug")[];
-                exclude_state?: ("open" | "open_question" | "in_progress" | "blocked" | "done" | "cancelled")[];
+                exclude_state?: ("open" | "open_question" | "in_progress" | "done" | "cancelled")[];
                 exclude_assignee_id?: string[];
                 exclude_label_id?: string[];
                 exclude_priority?: ("none" | "low" | "medium" | "high" | "urgent")[];
@@ -3081,7 +3046,6 @@ export interface operations {
                 updated_since?: string | null;
                 blocked_by_item_id?: string | null;
                 blocks_item_id?: string | null;
-                ready_to_resume?: boolean;
                 sort?: "key" | "title" | "priority" | "state" | "created_at" | "updated_at" | "rank";
                 direction?: "asc" | "desc";
                 offset?: number;
@@ -3523,43 +3487,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resume_item_api_v1_items__item_id__resume_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResumeCommand"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ItemOut"];
                 };
             };
             /** @description Validation Error */

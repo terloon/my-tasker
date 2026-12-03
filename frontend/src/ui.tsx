@@ -279,16 +279,11 @@ export function Person({
   );
 }
 export function BlockerBadge({ item }: { item: Item }) {
-  return item.state === "blocked" ? (
-    <>
-      <span className="dependency-pill">
-        {item.blocker_summary.total} blocker
-        {item.blocker_summary.total === 1 ? "" : "s"}
-      </span>
-      {item.blocker_summary.ready_to_resume && (
-        <span className="ready-label">✓ Ready to resume</span>
-      )}
-    </>
+  return item.blocker_summary.total ? (
+    <span className="dependency-pill">
+      {item.blocker_summary.total} dependenc
+      {item.blocker_summary.total === 1 ? "y" : "ies"}
+    </span>
   ) : null;
 }
 export function ItemLink({

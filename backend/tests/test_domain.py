@@ -57,51 +57,39 @@ def test_permissions_and_revocation(client, project):
     assert client.get("/api/v1/items/" + task["id"], headers=headers).status_code == 404
 
 
-def test_blocker_requirement_rollback_and_multiple(client, project):
+def test_removed_state_rejected_and_multiple_dependencies_allowed(client, project):
     result = client.post(
         f"/api/v1/projects/{project['id']}/items",
         json={"title": "Invalid", "type": "task", "state": "blocked"},
     )
-    assert result.status_code == 409
+    assert result.status_code == 422
     assert client.get("/api/v1/items").json()["total"] == 0
     a, b = item(client, project, "A"), item(client, project, "B")
     dependent = item(
-        client, project, "Dependent", state="blocked", blocked_by_item_ids=[a["id"], b["id"]]
+        client, project, "Dependent", state="in_progress", blocked_by_item_ids=[a["id"], b["id"]]
     )
     assert dependent["blocker_summary"]["total"] == 2
     assert dependent["number"] == 3
-    assert not dependent["blocker_summary"]["ready_to_resume"]
+    assert "ready_to_resume" not in dependent["blocker_summary"]
 
 
-def test_ready_resume_rechecks_blocker_version(client, project):
-    a = item(client, project, "Blocker")
-    dependent = item(client, project, "Dependent", state="blocked", blocked_by_item_ids=[a["id"]])
-    assert patch(client, "/items/" + a["id"], {"state": "done"}).status_code == 200
-    ready = client.get("/api/v1/items/" + dependent["id"]).json()
-    assert ready["state"] == "blocked" and ready["blocker_summary"]["ready_to_resume"]
-    payload = {
-        "expected_version": ready["version"],
-        "blocker_revision": ready["blocker_summary"]["blocker_revision"],
-    }
-    patch(client, "/items/" + a["id"], {"state": "open"})
-    assert client.post(f"/api/v1/items/{dependent['id']}/resume", json=payload).status_code == 409
-    patch(client, "/items/" + a["id"], {"state": "done"})
-    ready = client.get("/api/v1/items/" + dependent["id"]).json()
-    result = client.post(
-        f"/api/v1/items/{dependent['id']}/resume",
-        json={
-            "expected_version": ready["version"],
-            "blocker_revision": ready["blocker_summary"]["blocker_revision"],
-        },
-    )
-    assert result.json()["state"] == "in_progress"
+def test_finishing_dependencies_does_not_change_item_state(client, project):
+    blocker = item(client, project, "Dependency")
+    dependent = item(client, project, "Dependent", blocked_by_item_ids=[blocker["id"]])
+    assert patch(client, f"/items/{blocker['id']}", {"state": "done"}).status_code == 200
+    current = client.get(f"/api/v1/items/{dependent['id']}").json()
+    assert current["state"] == "open"
+    assert current["blocker_summary"] == {"total": 1, "done": 1, "remaining": 0}
+    assert not any(path.endswith("/resume") for path in client.app.openapi()["paths"])
+    assert patch(client, f"/items/{dependent['id']}", {"state": "blocked"}).status_code == 422
+    assert client.get("/api/v1/items?state=blocked").status_code == 422
 
 
-def test_cancel_blocker_impact_atomic_reopen_and_history(client, project):
+def test_cancel_dependency_removes_links_preserves_states_and_history(client, project):
     a, b = item(client, project, "A"), item(client, project, "B")
-    one = item(client, project, "One blocker", state="blocked", blocked_by_item_ids=[a["id"]])
+    one = item(client, project, "One blocker", state="in_progress", blocked_by_item_ids=[a["id"]])
     two = item(
-        client, project, "Two blockers", state="blocked", blocked_by_item_ids=[a["id"], b["id"]]
+        client, project, "Two blockers", state="in_progress", blocked_by_item_ids=[a["id"], b["id"]]
     )
     impact = client.get(f"/api/v1/items/{a['id']}/cancellation-preview").json()
     payload = {"expected_version": impact["version"], "impact_revision": impact["impact_revision"]}
@@ -111,17 +99,18 @@ def test_cancel_blocker_impact_atomic_reopen_and_history(client, project):
         f"/api/v1/items/{a['id']}/cancel", json={**payload, "confirm_blocker_removal": True}
     )
     assert result.status_code == 200, result.text
-    assert client.get(f"/api/v1/items/{one['id']}").json()["state"] == "open"
-    assert client.get(f"/api/v1/items/{two['id']}").json()["state"] == "blocked"
+    assert client.get(f"/api/v1/items/{one['id']}").json()["state"] == "in_progress"
+    assert client.get(f"/api/v1/items/{two['id']}").json()["state"] == "in_progress"
     events = client.get(f"/api/v1/items/{one['id']}/activity").json()["items"]
-    auto = next(e for e in events if e["action"] == "state_changed_automatically")
-    assert auto["actor_kind"] == "system" and auto["cause"] == "blocker_cancelled"
-    assert auto["initiated_by"] == client.get("/api/v1/auth/me").json()["id"]
+    assert result.json()["automatic_state_changes"] == []
+    removed = next(e for e in events if e["action"] == "link_removed")
+    assert removed["changes"]["reason"] == "blocker_cancelled"
+    assert not any(e["action"] == "state_changed_automatically" for e in events)
 
 
 def test_link_cycles_related_canonical_and_final_unlink(client, project):
     a = item(client, project, "A")
-    dependent = item(client, project, "Dependent", state="blocked", blocked_by_item_ids=[a["id"]])
+    dependent = item(client, project, "Dependent", state="in_progress", blocked_by_item_ids=[a["id"]])
     a = client.get(f"/api/v1/items/{a['id']}").json()
     result = client.post(
         f"/api/v1/items/{a['id']}/links",
@@ -138,8 +127,8 @@ def test_link_cycles_related_canonical_and_final_unlink(client, project):
         f"/api/v1/items/{dependent['id']}/links/{edge['id']}?item_version={dependent['version']}",
         headers={"If-Match": str(edge["version"])},
     )
-    assert result.status_code == 200 and result.json()["automatic_state_changes"][0]["to"] == "open"
-    assert client.get(f"/api/v1/items/{dependent['id']}").json()["state"] == "open"
+    assert result.status_code == 200 and result.json()["automatic_state_changes"] == []
+    assert client.get(f"/api/v1/items/{dependent['id']}").json()["state"] == "in_progress"
 
 
 def test_sprint_close_rollover_preserves_state(client, project):

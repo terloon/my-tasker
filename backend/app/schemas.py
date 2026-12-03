@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Title = Annotated[str, Field(min_length=1, max_length=300)]
-State = Literal["open", "open_question", "in_progress", "blocked", "done", "cancelled"]
+State = Literal["open", "open_question", "in_progress", "done", "cancelled"]
 ItemType = Literal["story", "task", "bug"]
 Priority = Literal["none", "low", "medium", "high", "urgent"]
 
@@ -158,10 +158,6 @@ class CancelCommand(VersionCommand):
     confirm_blocker_removal: bool = False
 
 
-class ResumeCommand(VersionCommand):
-    blocker_revision: str
-
-
 class CommentBody(Input):
     body: str = Field(min_length=1, max_length=100000)
 
@@ -197,7 +193,6 @@ class ItemQuery(Input):
     updated_since: str | None = None
     blocked_by_item_id: str | None = None
     blocks_item_id: str | None = None
-    ready_to_resume: bool = False
     sort: Literal["key", "title", "priority", "state", "created_at", "updated_at", "rank"] = (
         "updated_at"
     )
@@ -267,8 +262,6 @@ class BlockerSummary(Output):
     total: int
     done: int
     remaining: int
-    ready_to_resume: bool
-    blocker_revision: str
 
 
 class ItemOut(Output):

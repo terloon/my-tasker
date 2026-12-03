@@ -26,7 +26,7 @@ metadata = MetaData(
         "pk": "pk_%(table_name)s",
     }
 )
-STATES = ("open", "open_question", "in_progress", "blocked", "done", "cancelled")
+STATES = ("open", "open_question", "in_progress", "done", "cancelled")
 TYPES = ("story", "task", "bug")
 PRIORITIES = ("none", "low", "medium", "high", "urgent")
 RESOURCES = ("project", "sprint", "item", "comment", "attachment")

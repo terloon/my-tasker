@@ -26,7 +26,7 @@ async def main():
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 result = await session.call_tool("query_items", {
-                    "arguments": {"query": {"state": ["open", "blocked"]}}
+                    "arguments": {"query": {"state": ["open", "in_progress"]}}
                 })
                 print(result.structuredContent)
 
@@ -37,9 +37,9 @@ Discover tools and their typed schemas with `list_tools()`. Tools use a typed `a
 
 Useful tools include `query_items`, `get_item`, `create_item`, `update_item`, `list_activity`, `create_comment`, sprint planning/lifecycle, labels, links, and attachments. `attach_file` accepts bounded base64 content up to 1 MiB decoded; larger files use authenticated REST multipart upload.
 
-Blocked work needs Blocked by links. Readiness never authorizes an automatic resume: explicitly call `resume_item`. Cancellation/deletion requires the preview's current impact revision and acknowledgment; removing the last blocker automatically produces Open. Both REST and MCP check the same permissions and record the actual agent as actor.
+States are Open, Open Question, In progress, Done, and Cancelled. Dependency links are informational and independent of item state. Cancellation/deletion still requires the preview's current impact revision and acknowledgment; removing the last dependency does not change an item's state. Both REST and MCP check the same permissions and record the actual agent as actor.
 
-For a local sibling container, join `local-planner` and use `http://app:8080/mcp`. Keep the host port on loopback. Tokens expire after 24 hours by default; exchange the stored username/UUID password again when needed. Rotating the password or disabling the user revokes prior tokens. Revoked project grants take effect on the next tool call, including already connected clients.
+For a local sibling container, join `local-planner` and use `http://app:8080/mcp`. Keep the host port on loopback. Newly issued tokens expire after 365 days by default (`PLANNER_TOKEN_HOURS=8760`, configurable in `.env`). Existing tokens keep their original expiration; exchange the stored username/UUID password once to get a token with the new lifetime. Rotating the password or disabling the user revokes prior tokens. Revoked project grants take effect on the next tool call, including already connected clients.
 
 Sprint tools now support descriptions: `create_sprint` accepts optional `description` (default empty); `update_sprint` accepts optional `name` and/or `description` with `expected_version`. Existing name-only calls remain valid. `get_sprint`/`list_sprints` return description and authorized state counts. An omitted description is preserved; an empty string clears it.
 

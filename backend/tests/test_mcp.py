@@ -58,13 +58,12 @@ def test_real_mcp_handshake_tools_permissions_and_revocation(tmp_path):
                             tools = await session.list_tools()
                             names = {tool.name for tool in tools.tools}
                             assert {"list_comment_threads", "update_comment_thread"} <= names
-                            assert not {"get_agent_work", "reply_to_agent_work"} & names
+                            assert not {"get_agent_work", "reply_to_agent_work", "resume_item"} & names
                             assert {t.name for t in tools.tools} >= {
                                 "create_item",
                                 "get_item",
                                 "cancel_item",
                                 "list_activity",
-                                "resume_item",
                             }
                             planned = await session.call_tool(
                                 "create_sprint",

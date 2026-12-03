@@ -290,11 +290,10 @@ class PlannerService(DiscussionService, WorkService):
             "assigned": self.query_items(
                 {
                     "assignee_id": [self.user["id"]],
-                    "state": ["open", "in_progress", "blocked"],
+                    "state": ["open", "in_progress"],
                     "limit": 50,
                 }
             ),
-            "ready": self.query_items({"ready_to_resume": True, "limit": 50}),
         }
 
     def planning(self, project_id, offset=0, limit=50):

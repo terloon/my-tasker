@@ -2297,16 +2297,6 @@
             }
           },
           {
-            "name": "blocked_offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 0,
-              "title": "Blocked Offset"
-            }
-          },
-          {
             "name": "done_offset",
             "in": "query",
             "required": false,
@@ -2494,7 +2484,6 @@
                   "open",
                   "open_question",
                   "in_progress",
-                  "blocked",
                   "done",
                   "cancelled"
                 ],
@@ -2598,7 +2587,6 @@
                   "open",
                   "open_question",
                   "in_progress",
-                  "blocked",
                   "done",
                   "cancelled"
                 ],
@@ -2753,16 +2741,6 @@
                 }
               ],
               "title": "Blocks Item Id"
-            }
-          },
-          {
-            "name": "ready_to_resume",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Ready To Resume"
             }
           },
           {
@@ -2915,7 +2893,6 @@
                   "open",
                   "open_question",
                   "in_progress",
-                  "blocked",
                   "done",
                   "cancelled"
                 ],
@@ -3019,7 +2996,6 @@
                   "open",
                   "open_question",
                   "in_progress",
-                  "blocked",
                   "done",
                   "cancelled"
                 ],
@@ -3174,16 +3150,6 @@
                 }
               ],
               "title": "Blocks Item Id"
-            }
-          },
-          {
-            "name": "ready_to_resume",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Ready To Resume"
             }
           },
           {
@@ -4013,75 +3979,6 @@
             "content": {
               "application/json": {
                 "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "ApiToken": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ]
-      }
-    },
-    "/api/v1/items/{item_id}/resume": {
-      "post": {
-        "tags": [
-          "Dependencies"
-        ],
-        "summary": "Resume Item",
-        "operationId": "resume_item_api_v1_items__item_id__resume_post",
-        "parameters": [
-          {
-            "name": "item_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Item Id"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 200
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResumeCommand"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ItemOut"
-                }
               }
             }
           },
@@ -5267,14 +5164,6 @@
           "remaining": {
             "type": "integer",
             "title": "Remaining"
-          },
-          "ready_to_resume": {
-            "type": "boolean",
-            "title": "Ready To Resume"
-          },
-          "blocker_revision": {
-            "type": "string",
-            "title": "Blocker Revision"
           }
         },
         "additionalProperties": true,
@@ -5282,9 +5171,7 @@
         "required": [
           "total",
           "done",
-          "remaining",
-          "ready_to_resume",
-          "blocker_revision"
+          "remaining"
         ],
         "title": "BlockerSummary"
       },
@@ -5546,7 +5433,6 @@
               "open",
               "open_question",
               "in_progress",
-              "blocked",
               "done",
               "cancelled"
             ],
@@ -5769,7 +5655,6 @@
               "open",
               "open_question",
               "in_progress",
-              "blocked",
               "done",
               "cancelled"
             ],
@@ -5905,7 +5790,6 @@
               "open",
               "open_question",
               "in_progress",
-              "blocked",
               "done",
               "cancelled"
             ],
@@ -6123,7 +6007,6 @@
                   "open",
                   "open_question",
                   "in_progress",
-                  "blocked",
                   "done",
                   "cancelled"
                 ]
@@ -6244,7 +6127,6 @@
                 "open",
                 "open_question",
                 "in_progress",
-                "blocked",
                 "done",
                 "cancelled"
               ]
@@ -6313,7 +6195,6 @@
                 "open",
                 "open_question",
                 "in_progress",
-                "blocked",
                 "done",
                 "cancelled"
               ]
@@ -6413,11 +6294,6 @@
               }
             ],
             "title": "Blocks Item Id"
-          },
-          "ready_to_resume": {
-            "type": "boolean",
-            "title": "Ready To Resume",
-            "default": false
           },
           "sort": {
             "type": "string",
@@ -6814,25 +6690,6 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ProjectPatch"
-      },
-      "ResumeCommand": {
-        "properties": {
-          "expected_version": {
-            "type": "integer",
-            "title": "Expected Version"
-          },
-          "blocker_revision": {
-            "type": "string",
-            "title": "Blocker Revision"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "expected_version",
-          "blocker_revision"
-        ],
-        "title": "ResumeCommand"
       },
       "SavedItemFilterCreate": {
         "properties": {
